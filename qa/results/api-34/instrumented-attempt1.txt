@@ -10,15 +10,15 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
 
 INSTRUMENTATION_STATUS: stream=
 Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
 
 INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
 INSTRUMENTATION_STATUS_CODE: -2
@@ -90,22 +90,9 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
 INSTRUMENTATION_STATUS: current=6
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
-	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
-	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:205)
-	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
-
-INSTRUMENTATION_STATUS: stream=
-Error in snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest):
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
-	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
-	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:205)
-	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
-
+INSTRUMENTATION_STATUS: stream=.
 INSTRUMENTATION_STATUS: test=snoozeNeedsAMissionAndReArms
-INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RoomSchemaTest
 INSTRUMENTATION_STATUS: current=7
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -250,21 +237,15 @@ INSTRUMENTATION_STATUS: test=packageReplacedReArms
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 69.895
-There were 2 failures:
+Time: 78.163
+There was 1 failure:
 1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
-2) snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest)
-androidx.test.uiautomator.StaleObjectException
-	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
-	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
-	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:205)
-	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
 
 FAILURES!!!
-Tests run: 16,  Failures: 2
+Tests run: 16,  Failures: 1
 
 
 INSTRUMENTATION_CODE: -1
