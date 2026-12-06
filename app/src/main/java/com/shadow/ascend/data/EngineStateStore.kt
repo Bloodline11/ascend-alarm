@@ -97,6 +97,19 @@ class EngineStateStore(context: Context) {
         return events
     }
 
+    /** When the last "Test alarm in 2 min" was armed for, and when a test last rang through to the end. */
+    var testScheduledAtMs: Long
+        get() = prefs.getLong(K_TEST_AT, 0L)
+        set(value) {
+            prefs.edit().putLong(K_TEST_AT, value).commit()
+        }
+
+    var testFinishedAtMs: Long
+        get() = prefs.getLong(K_TEST_DONE, 0L)
+        set(value) {
+            prefs.edit().putLong(K_TEST_DONE, value).commit()
+        }
+
     var backupAlarmKey: String?
         get() = prefs.getString(K_BACKUP, null)
         set(value) {
@@ -121,6 +134,8 @@ class EngineStateStore(context: Context) {
         const val K_PENDING_RECORDS = "pending_records"
         const val K_PENDING_EVENTS = "pending_events"
         const val K_BACKUP = "backup_key"
+        const val K_TEST_AT = "test_at"
+        const val K_TEST_DONE = "test_done"
         val RECORDS = ListSerializer(WakeRecord.serializer())
         val EVENTS = ListSerializer(LogEvent.serializer())
     }

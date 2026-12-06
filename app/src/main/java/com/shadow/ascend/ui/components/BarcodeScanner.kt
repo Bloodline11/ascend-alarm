@@ -1,5 +1,6 @@
 package com.shadow.ascend.ui.components
 
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -7,6 +8,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -22,10 +25,14 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** CameraX preview + on-device ML Kit barcode scanning (bundled model, no network). */
 @Composable
-fun BarcodeScanner(modifier: Modifier, onCode: (String) -> Unit, onError: (Throwable) -> Unit) {
+fun BarcodeScanner(modifier: Modifier, onCode: (String) -> Unit, onError: (Throwable) -> Unit, torchOn: Boolean = false) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val previewView = remember { PreviewView(context) }
+    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
+    val camera = remember { mutableStateOf<Camera?>(null) }
+    LaunchedEffect(torchOn, camera.value) {
+        camera.value?.let { cam -> if (cam.cameraInfo.hasFlashUnit()) runCatching { cam.cameraControl.enableTorch(torchOn) } }
+    }
     val latestOnCode by rememberUpdatedState(onCode)
     val latestOnError by rememberUpdatedState(onError)
 
@@ -62,7 +69,7 @@ fun BarcodeScanner(modifier: Modifier, onCode: (String) -> Unit, onError: (Throw
                         .addOnCompleteListener(mainExecutor) { busy.set(false) }
                 }
                 provider.unbindAll()
-                provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
+                camera.value = provider.bindToLifecycle(lifecycleOwner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
             } catch (e: Exception) {
                 latestOnError(e)
             }

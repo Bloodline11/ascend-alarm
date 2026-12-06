@@ -15,6 +15,8 @@ object PacingEngine {
     const val ROLLBACK_FAILS = 2
     const val ROLLBACK_WINDOW_DAYS = 3
     const val EASY_STREAK_FOR_SPEED_UP = 5
+    const val ROUGH_FOR_SLOW_DOWN = 2
+    const val ROUGH_WINDOW_DAYS = 3
 
     fun apply(
         state: ProgressState,
@@ -75,4 +77,31 @@ object PacingEngine {
         if (advanced <= 0) 0 else ((advanced - 1) / step) * step
 
     fun dismissSpeedUp(state: ProgressState): ProgressState = state.copy(speedUpSuggested = false, easyStreak = 0)
+
+    /**
+     * The Morning rating. It never moves the alarm by itself, it only shapes suggestions:
+     * - Rough twice within three days suggests a gentler pace and cancels any speed-up offer;
+     * - Rough also resets the easy streak, so a quick but miserable wake never counts as easy;
+     * - Fine and Easy leave the engine's dismissal-based easy streak alone.
+     * Rating the same day again replaces the earlier rating.
+     */
+    fun applyFeel(state: ProgressState, day: Long, feel: Feel): ProgressState {
+        val kept = state.roughDays.filter { it != day && it > day - ROUGH_WINDOW_DAYS }
+        return when (feel) {
+            Feel.ROUGH -> {
+                val rough = kept + day
+                val slow = rough.size >= ROUGH_FOR_SLOW_DOWN
+                state.copy(
+                    roughDays = rough,
+                    easyStreak = 0,
+                    slowDownSuggested = state.slowDownSuggested || slow,
+                    speedUpSuggested = if (slow) false else state.speedUpSuggested,
+                    lastFeelDay = day,
+                )
+            }
+            Feel.FINE, Feel.EASY -> state.copy(roughDays = kept, lastFeelDay = day)
+        }
+    }
+
+    fun dismissSlowDown(state: ProgressState): ProgressState = state.copy(slowDownSuggested = false, roughDays = emptyList())
 }

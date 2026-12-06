@@ -1,4 +1,4 @@
-package com.shadow.ascend.ui.home
+package com.shadow.ascend.ui.today
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -74,6 +74,34 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         c.state.setProgress(PacingEngine.dismissSpeedUp(c.state.progress.value))
         c.scheduler.scheduleNext("speed-up answered")
     }
+
+    /** "Two rough mornings. Slow to Gentle?" Yes. */
+    fun acceptSlowDown() {
+        val slower = c.settings.current.plan.pace.slower()
+        if (slower != null) c.settings.update { it.copy(plan = it.plan.copy(pace = slower)) }
+        dismissSlowDown()
+    }
+
+    fun dismissSlowDown() {
+        c.state.setProgress(PacingEngine.dismissSlowDown(c.state.progress.value))
+        c.scheduler.scheduleNext("slow-down answered")
+    }
+
+    fun setSleepNeed(minutes: Int) {
+        c.settings.update { it.copy(plan = it.plan.copy(sleepNeedMinutes = minutes.coerceIn(5 * 60, 11 * 60))) }
+        c.scheduler.scheduleNext("sleep need")
+    }
+
+    /** "Reset the plan? Your stats stay." Back to the start time from today; history is kept. */
+    fun resetPlan() {
+        c.settings.update { it.copy(plan = it.plan.copy(startEpochDay = LocalDate.now().toEpochDay(), paused = false)) }
+        c.state.setProgress(ProgressState())
+        c.state.log("plan", "Plan reset")
+        c.scheduler.scheduleNext("plan reset")
+    }
+
+    /** Arms the 2-minute test alarm and returns when it will ring. */
+    fun testAlarm(): Long = c.wakeFlow.scheduleTest()
 }
 
 class OverrideViewModel(private val c: AppContainer) : ViewModel() {

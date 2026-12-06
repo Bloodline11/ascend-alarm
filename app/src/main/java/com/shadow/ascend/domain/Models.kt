@@ -21,6 +21,31 @@ enum class Pace(val stepMinutes: Int, val holdDays: Int, val label: String) {
         FAST -> AGGRESSIVE
         AGGRESSIVE, CUSTOM -> null
     }
+
+    /** One notch gentler, for the "two rough mornings" suggestion. */
+    fun slower(): Pace? = when (this) {
+        AGGRESSIVE -> FAST
+        FAST -> STANDARD
+        STANDARD -> GENTLE
+        GENTLE -> null
+        CUSTOM -> GENTLE
+    }
+}
+
+/** How the morning felt, picked on the Morning screen. Feeds the pace suggestions. */
+@Serializable
+enum class Feel(val label: String) {
+    ROUGH("Rough"),
+    FINE("Fine"),
+    EASY("Easy"),
+}
+
+/** Display preference for times. SYSTEM follows the phone's 12/24-hour setting. */
+@Serializable
+enum class TimeFormat(val label: String) {
+    SYSTEM("System"),
+    H24("24-hour"),
+    H12("12-hour"),
 }
 
 @Serializable
@@ -115,6 +140,10 @@ data class AppSettings(
     val registeredCodeLabel: String? = null,
     val overrides: List<DayOverride> = emptyList(),
     val onboarded: Boolean = false,
+    val haptics: Boolean = true,
+    val timeFormat: TimeFormat = TimeFormat.SYSTEM,
+    /** OEM battery tips he has ticked as done (they cannot be verified automatically). */
+    val oemTipsDone: List<String> = emptyList(),
 )
 
 /** Adaptive pacing state, updated once per day by [PacingEngine]. */
@@ -126,6 +155,10 @@ data class ProgressState(
     val easyStreak: Int = 0,
     val speedUpSuggested: Boolean = false,
     val lastAppliedDay: Long = Long.MIN_VALUE,
+    /** Days rated Rough on the Morning screen, within the last [PacingEngine.ROUGH_WINDOW_DAYS]. */
+    val roughDays: List<Long> = emptyList(),
+    val slowDownSuggested: Boolean = false,
+    val lastFeelDay: Long = Long.MIN_VALUE,
 )
 
 @Serializable

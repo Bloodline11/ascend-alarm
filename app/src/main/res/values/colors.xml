@@ -1,4 +1,5 @@
 <resources>
     <color name="ascend_bg">#FF0B0E13</color>
+    <color name="ascend_icon_bg">#FF11151C</color>
     <color name="ascend_accent">#FFEBA866</color>
 </resources>

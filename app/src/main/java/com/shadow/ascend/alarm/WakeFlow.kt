@@ -7,6 +7,7 @@ import com.shadow.ascend.data.RingPhase
 import com.shadow.ascend.data.RingSession
 import com.shadow.ascend.data.SettingsStore
 import com.shadow.ascend.domain.DayKind
+import com.shadow.ascend.domain.Feel
 import com.shadow.ascend.domain.OutcomeClassifier
 import com.shadow.ascend.domain.PacingEngine
 import com.shadow.ascend.domain.RisePlanner
@@ -94,8 +95,23 @@ class WakeFlow(
     fun scheduleTest(delayMs: Long = 120_000L): Long {
         val at = now() + delayMs
         scheduler.armAlarmClock(AlarmKind.TEST, at, LocalDate.now().toEpochDay())
+        state.testScheduledAtMs = at
         state.log("test", "Test alarm armed")
         return at
+    }
+
+    /** Cancels a pending test alarm (Reliability "Cancel test"). A test already ringing is not touched. */
+    fun cancelTest() {
+        scheduler.cancel(AlarmKind.TEST)
+        state.testScheduledAtMs = 0L
+        state.log("test", "Test alarm cancelled")
+    }
+
+    /** The Morning screen's Rough / Fine / Easy rating. Only shapes pace suggestions, never the alarm time. */
+    @Synchronized
+    fun saveFeel(epochDay: Long, feel: Feel) {
+        state.setProgress(PacingEngine.applyFeel(state.progress.value, epochDay, feel))
+        state.log("feel", "${LocalDate.ofEpochDay(epochDay)}: ${feel.label}")
     }
 
     private fun startTest() {
@@ -231,6 +247,7 @@ class WakeFlow(
         scheduler.cancel(AlarmKind.WAKE_CHECK)
         state.setSession(null)
         if (s.isTest) {
+            state.testFinishedAtMs = now()
             state.log("test", "Test alarm finished")
             if (syncService) RingController.sync(context)
             scheduler.scheduleNext("test finished")

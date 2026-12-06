@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.shadow.ascend.alarm.BackupClockAlarm
 import com.shadow.ascend.alarm.SelfHealWorker
@@ -17,9 +19,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val startOnboarding = !container.settings.current.onboarded
         setContent {
-            AscendTheme {
-                AscendNavHost(startOnboarding = !container.settings.current.onboarded)
+            val settings by container.settings.settings.collectAsStateWithLifecycle()
+            AscendTheme(timeFormat = settings.timeFormat, hapticsEnabled = settings.haptics) {
+                AscendNavHost(startOnboarding = startOnboarding)
             }
         }
     }

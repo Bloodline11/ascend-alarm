@@ -4,7 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
+import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
@@ -39,8 +45,10 @@ class RingActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
         })
+        hideSystemBars()
         setContent {
-            AscendTheme {
+            val settings by applicationContext.container.settings.settings.collectAsStateWithLifecycle()
+            AscendTheme(timeFormat = settings.timeFormat, hapticsEnabled = settings.haptics) {
                 RingRoute(
                     vm = vm,
                     onClose = { finishAndRemoveTask() },
@@ -53,6 +61,22 @@ class RingActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    /** Immersive sticky: the ringing screen owns the whole display (design.md 3.5). */
+    private fun hideSystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    /** Volume keys are swallowed while ringing: they never silence the alarm. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
+            val phase = applicationContext.container.state.session.value?.phase
+            if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE) return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     private fun showOverLockScreen() {
