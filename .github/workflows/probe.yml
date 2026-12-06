@@ -1,0 +1,15 @@
+name: probe
+on:
+  push:
+    branches: [probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for p in io/github/takahirom/roborazzi/roborazzi io/github/takahirom/roborazzi/roborazzi-compose org/robolectric/robolectric app/cash/paparazzi/paparazzi app/cash/paparazzi/app.cash.paparazzi.gradle.plugin io/github/takahirom/roborazzi/io.github.takahirom.roborazzi.gradle.plugin; do
+            echo "== $p"; curl -s https://repo1.maven.org/maven2/$p/maven-metadata.xml | grep -oE "<version>[^<]*</version>" | tail -8 | tr '\n' ' '; echo
+          done
+          for p in androidx/compose/ui/ui-test-junit4 androidx/compose/ui/ui-test-manifest androidx/test/ext/junit androidx/test/core; do
+            echo "== $p"; curl -s https://dl.google.com/android/maven2/$p/maven-metadata.xml | grep -oE "<version>[^<]*</version>" | tail -6 | tr '\n' ' '; echo
+          done
