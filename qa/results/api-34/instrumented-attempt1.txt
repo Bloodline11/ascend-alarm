@@ -10,15 +10,15 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
 
 INSTRUMENTATION_STATUS: stream=
 Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
 
 INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
 INSTRUMENTATION_STATUS_CODE: -2
@@ -48,22 +48,9 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
 INSTRUMENTATION_STATUS: current=3
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Timed out after 20000ms waiting for: main: session RINGING. session=null seq=null service=false interactive=false keyguard=true sdk=34
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
-	at com.shadow.ascend.qa.Qa.assertRinging(Qa.kt:158)
-	at com.shadow.ascend.qa.RingFlowTest.ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(RingFlowTest.kt:59)
-
-INSTRUMENTATION_STATUS: stream=
-Error in ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(com.shadow.ascend.qa.RingFlowTest):
-java.lang.AssertionError: Timed out after 20000ms waiting for: main: session RINGING. session=null seq=null service=false interactive=false keyguard=true sdk=34
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
-	at com.shadow.ascend.qa.Qa.assertRinging(Qa.kt:158)
-	at com.shadow.ascend.qa.RingFlowTest.ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(RingFlowTest.kt:59)
-
+INSTRUMENTATION_STATUS: stream=.
 INSTRUMENTATION_STATUS: test=ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings
-INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
 INSTRUMENTATION_STATUS: current=4
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -263,19 +250,13 @@ INSTRUMENTATION_STATUS: test=packageReplacedReArms
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 48.064
-There were 3 failures:
+Time: 69.895
+There were 2 failures:
 1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
-2) ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(com.shadow.ascend.qa.RingFlowTest)
-java.lang.AssertionError: Timed out after 20000ms waiting for: main: session RINGING. session=null seq=null service=false interactive=false keyguard=true sdk=34
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
-	at com.shadow.ascend.qa.Qa.assertRinging(Qa.kt:158)
-	at com.shadow.ascend.qa.RingFlowTest.ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(RingFlowTest.kt:59)
-3) snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
+2) snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest)
 androidx.test.uiautomator.StaleObjectException
 	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
 	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
@@ -283,7 +264,7 @@ androidx.test.uiautomator.StaleObjectException
 	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
 
 FAILURES!!!
-Tests run: 16,  Failures: 3
+Tests run: 16,  Failures: 2
 
 
 INSTRUMENTATION_CODE: -1

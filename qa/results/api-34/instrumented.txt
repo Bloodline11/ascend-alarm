@@ -10,15 +10,15 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
 
 INSTRUMENTATION_STATUS: stream=
 Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
 
 INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
 INSTRUMENTATION_STATUS_CODE: -2
@@ -90,9 +90,24 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
 INSTRUMENTATION_STATUS: current=6
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: No maths problem on screen. session=RINGING seq=2 service=true interactive=true keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:200)
+	at com.shadow.ascend.qa.Qa.startAndSolveMission(Qa.kt:219)
+	at com.shadow.ascend.qa.Qa.startAndSolveMission$default(Qa.kt:217)
+	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:134)
+
+INSTRUMENTATION_STATUS: stream=
+Error in snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest):
+java.lang.AssertionError: No maths problem on screen. session=RINGING seq=2 service=true interactive=true keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:200)
+	at com.shadow.ascend.qa.Qa.startAndSolveMission(Qa.kt:219)
+	at com.shadow.ascend.qa.Qa.startAndSolveMission$default(Qa.kt:217)
+	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:134)
+
 INSTRUMENTATION_STATUS: test=snoozeNeedsAMissionAndReArms
-INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RoomSchemaTest
 INSTRUMENTATION_STATUS: current=7
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -237,15 +252,22 @@ INSTRUMENTATION_STATUS: test=packageReplacedReArms
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 66.869
-There was 1 failure:
+Time: 83.373
+There were 2 failures:
 1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:50)
+2) snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest)
+java.lang.AssertionError: No maths problem on screen. session=RINGING seq=2 service=true interactive=true keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:200)
+	at com.shadow.ascend.qa.Qa.startAndSolveMission(Qa.kt:219)
+	at com.shadow.ascend.qa.Qa.startAndSolveMission$default(Qa.kt:217)
+	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:134)
 
 FAILURES!!!
-Tests run: 16,  Failures: 1
+Tests run: 16,  Failures: 2
 
 
 INSTRUMENTATION_CODE: -1

@@ -2,26 +2,26 @@
 [34] INFO  default exact alarm: No operations.
 [34] INFO  lock: false pin set
 FAILURES!!!
-Tests run: 16,  Failures: 3
+Tests run: 16,  Failures: 2
 [34] RETRY instrumented suite (attempt 1 failed; see instrumented-attempt1.txt)
 FAILURES!!!
-Tests run: 16,  Failures: 1
+Tests run: 16,  Failures: 2
 [34] FAIL  instrumented suite
 OK (1 test)
-[34] INFO  e2e alarm saved for 14:15:00 UTC (not armed); app force-stopped by am instrument
+[34] INFO  e2e alarm saved for 14:27:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [34] PASS  deep Doze, screen off
 Broadcast completed: result=0
 [34] PASS  boot-style cold start armed an alarm clock
-[34] PASS  still in deep Doze after arming
+[34] FAIL  still in deep Doze after arming
 [34] PASS  process not running before the alarm (cold start at ring time)
-[34] INFO  waiting up to 276s for the real alarm
+[34] INFO  waiting up to 243s for the real alarm
 [34] PASS  real alarm: ring service foreground (Doze, locked, cold process)
-[34] INFO  service seen 1s after the scheduled time
+[34] INFO  service seen 0s after the scheduled time
 [34] PASS  real alarm: alarm-stream audio playing
 [34] PASS  real alarm: ring screen has focus over the lock screen
-[34] FAIL  real alarm: screen turned on
-[34] INFO  killing pid 7870 with SIGKILL
+[34] PASS  real alarm: screen turned on
+[34] INFO  killing pid 7912 with SIGKILL
 [34] PASS  process actually died
 [34] PASS  after kill -9: ring service back in the foreground
 [34] INFO  ring back 0s after the kill
