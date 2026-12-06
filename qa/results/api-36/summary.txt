@@ -1,27 +1,23 @@
 [36] INFO  default USE_FULL_SCREEN_INTENT appop: Uid mode: USE_FULL_SCREEN_INTENT: allow
 [36] INFO  default exact alarm: No operations.
 [36] INFO  lock: false pin set
-FAILURES!!!
-Tests run: 17,  Failures: 1
-[36] RETRY instrumented suite (attempt 1 failed; see instrumented-attempt1.txt)
-FAILURES!!!
-Tests run: 17,  Failures: 1
-[36] FAIL  instrumented suite
+OK (17 tests)
+[36] PASS  instrumented suite
 OK (1 test)
-[36] INFO  e2e alarm saved for 17:06:00 UTC (not armed); app force-stopped by am instrument
+[36] INFO  e2e alarm saved for 17:15:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [36] PASS  deep Doze, screen off
 Broadcast completed: result=0
 [36] PASS  boot-style cold start armed an alarm clock
 [36] PASS  still in deep Doze after arming
 [36] PASS  process not running before the alarm (cold start at ring time)
-[36] INFO  waiting up to 286s for the real alarm
+[36] INFO  waiting up to 291s for the real alarm
 [36] PASS  real alarm: ring service foreground (Doze, locked, cold process)
-[36] INFO  service seen 1s after the scheduled time
+[36] INFO  service seen 0s after the scheduled time
 [36] PASS  real alarm: alarm-stream audio playing
 [36] PASS  real alarm: ring screen has focus over the lock screen
 [36] PASS  real alarm: screen turned on
-[36] INFO  killing pid 6849 with SIGKILL
+[36] INFO  killing pid 6216 with SIGKILL
 [36] PASS  process actually died
 [36] PASS  after kill -9: ring service back in the foreground
 [36] INFO  ring back 0s after the kill
@@ -38,4 +34,4 @@ api36_06_ringing_after_snooze.png
 api36_20_e2e_real_alarm_doze_locked.png
 api36_21_cold_start_ring.png
 api36_22_after_kill9.png
-[36] RESULT RED
+[36] RESULT GREEN
