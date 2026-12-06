@@ -7,9 +7,6 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.compose.runtime.getValue
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -45,7 +42,9 @@ class RingActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = Unit
         })
-        hideSystemBars()
+        // Deliberately NOT immersive: hiding the system bars makes Android (seen on API 36) show its
+        // one-time "Viewing full screen" education dialog on top of the ringing screen, which dims
+        // Start and swallows the first taps of a half-asleep user. Edge-to-edge dark bars instead.
         setContent {
             val settings by applicationContext.container.settings.settings.collectAsStateWithLifecycle()
             AscendTheme(timeFormat = settings.timeFormat, hapticsEnabled = settings.haptics) {
@@ -61,13 +60,6 @@ class RingActivity : ComponentActivity() {
                 )
             }
         }
-    }
-
-    /** Immersive sticky: the ringing screen owns the whole display (design.md 3.5). */
-    private fun hideSystemBars() {
-        val controller = WindowCompat.getInsetsController(window, window.decorView)
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
     /** Volume keys are swallowed while ringing: they never silence the alarm. */

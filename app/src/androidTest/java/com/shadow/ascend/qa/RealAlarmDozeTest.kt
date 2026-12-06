@@ -29,14 +29,17 @@ class RealAlarmDozeTest {
     }
 
     @Test fun realAlarmRingsThroughDeepDozeOverTheLockScreen() {
-        val target = armRealAlarm(minutesAhead = 2)
+        // Android refuses to enter deep idle while an alarm clock is under ~30 min away
+        // (DeviceIdleController MIN_TIME_TO_ALARM), which is exactly the overnight situation:
+        // the phone dozes for hours, then the alarm clock wakes it. So: deep Doze first, then arm.
         Qa.shell("dumpsys battery unplug")
         Qa.sleepScreen()
         Qa.shell("dumpsys deviceidle enable deep")
-        val forced = Qa.shell("dumpsys deviceidle force-idle deep")
-        Qa.log("force-idle: $forced")
+        Qa.log("force-idle: " + Qa.shell("dumpsys deviceidle force-idle deep"))
         assertEquals("device should be in deep Doze", "IDLE", Qa.shell("dumpsys deviceidle get deep").trim())
-        assertTrue("alarm must still be in the future when Doze starts", System.currentTimeMillis() < target)
+        val target = armRealAlarm(minutesAhead = 2)
+        assertEquals("still in deep Doze after arming", "IDLE", Qa.shell("dumpsys deviceidle get deep").trim())
+        assertTrue("alarm must still be in the future", System.currentTimeMillis() < target)
         Qa.waitUntil(target - System.currentTimeMillis() + 60_000, "the real alarm rang") { Qa.phase() != null }
         val lateMs = (c.state.session.value!!.firstRingAtMs - target)
         Qa.log("rang ${lateMs}ms after the scheduled time")
@@ -49,7 +52,7 @@ class RealAlarmDozeTest {
 
     companion object {
         /** Arms a one-off override [minutesAhead] minutes from now (to the minute) and checks the system alarm clock. */
-        fun armRealAlarm(minutesAhead: Long): Long {
+        fun armRealAlarm(minutesAhead: Long, arm: Boolean = true): Long {
             val at = ZonedDateTime.now().plusMinutes(minutesAhead).truncatedTo(ChronoUnit.MINUTES)
             val minute = at.hour * 60 + at.minute
             // Put the ordinary plan alarm ~12 h away so the override is the next alarm.
@@ -58,8 +61,9 @@ class RealAlarmDozeTest {
             c.settings.update {
                 Qa.testSettings(plan).copy(overrides = listOf(DayOverride(at.toLocalDate().toEpochDay(), minute)))
             }
-            val slot = c.scheduler.scheduleNext("qa real alarm")!!
             val ms = at.toInstant().toEpochMilli()
+            if (!arm) return ms
+            val slot = c.scheduler.scheduleNext("qa real alarm")!!
             assertEquals(ms, slot.trigger.toInstant().toEpochMilli())
             assertEquals(ms, Qa.alarmManager.nextAlarmClock?.triggerTime)
             return ms

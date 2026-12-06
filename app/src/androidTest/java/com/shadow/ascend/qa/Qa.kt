@@ -186,14 +186,28 @@ object Qa {
             error("unreachable")
         }
 
-    /** Reads "Solve a + b" / "a × b + c" from the screen, answers it on the keypad. */
+    private val problemPattern = java.util.regex.Pattern.compile("^\\d+( [+×−] \\d+)+$")
+
+    /** Reads "a + b" / "a × b + c" from the screen and answers it on the keypad. */
     fun solveOneMathProblem() {
-        val problem = find(By.pkg(pkg).descStartsWith("Solve "))
-        val text = problem.contentDescription.removePrefix("Solve ").trim()
-        val answer = evaluate(text)
+        val end = System.currentTimeMillis() + 15_000
+        var text: String? = null
+        while (text == null && System.currentTimeMillis() < end) {
+            text = device.findObject(By.pkg(pkg).text(problemPattern))?.text
+                ?: device.findObject(By.pkg(pkg).descStartsWith("Solve "))?.contentDescription?.removePrefix("Solve ")
+            if (text == null) Thread.sleep(250)
+        }
+        if (text == null) fail("No maths problem on screen. ${diagnostics()}")
+        val answer = evaluate(text!!.trim())
         log("solving '$text' = $answer")
-        for (d in answer.toString()) find(By.pkg(pkg).text(d.toString()).clickable(true)).click()
-        Thread.sleep(300)
+        for (d in answer.toString()) {
+            // The typed answer also shows digits; the keypad key is the lowest match on screen.
+            val key = device.findObjects(By.pkg(pkg).text(d.toString())).maxByOrNull { it.visibleBounds.centerY() }
+                ?: run { fail("Keypad key $d not found. ${diagnostics()}"); error("unreachable") }
+            key.click()
+            Thread.sleep(150)
+        }
+        Thread.sleep(400)
     }
 
     fun evaluate(expr: String): Int = expr.replace("×", "*").replace("−", "-").split("+").sumOf { term ->

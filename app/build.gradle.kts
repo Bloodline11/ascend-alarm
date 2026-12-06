@@ -70,6 +70,11 @@ android {
         checkReleaseBuilds = false
     }
 
+    // MigrationTestHelper reads the exported schemas from the androidTest assets.
+    sourceSets {
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
         // Robolectric + Roborazzi screenshot tests render the Compose UI on the JVM.

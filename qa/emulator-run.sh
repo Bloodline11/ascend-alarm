@@ -74,25 +74,36 @@ wait_for() { # seconds, fn
   for _ in $(seq 1 "$t"); do if "$@"; then return 0; fi; sleep 1; done; return 1
 }
 
+no_process() { [ -z "$(sh_ pidof $PKG)" ]; }
+deep_idle() { [ "$(sh_ dumpsys deviceidle get deep)" = IDLE ]; }
+
 e2e() {
   run_instr e2e-seed -e class com.shadow.ascend.e2e.E2eSeed || { say "FAIL  e2e seed"; return 1; }
-  local target; target=$(sh_ cat /data/local/tmp/qa/e2e_target_ms)
-  say "INFO  e2e alarm at $(date -u -d @$((target/1000)) +%H:%M:%S) UTC; instrumentation finished (app force-stopped, alarms dropped)"
-  # Cold start: opening the app must re-arm from device storage.
-  sh_ am start -W -n $PKG/.ui.MainActivity >/dev/null
-  sleep 4
-  # Proof of the re-arm is the alarm ringing below (force stop dropped the old one); keep the dump for the report.
-  sh_ dumpsys alarm | grep -B2 -A8 "$PKG" | head -60 > "$OUT/alarms-after-cold-start.txt"
+  local target; target=$(sh_ run-as $PKG cat files/e2e_target_ms)
+  [ -n "$target" ] || { say "FAIL  e2e seed wrote no target"; return 1; }
+  say "INFO  e2e alarm saved for $(date -u -d @$((target/1000)) +%H:%M:%S) UTC (not armed); app force-stopped by am instrument"
+
+  # Night: home screen, screen off, PIN keyguard, unplugged, deep Doze. Doze is entered before the
+  # alarm is armed because Android will not go deep idle with an alarm clock under ~30 min away.
   sh_ input keyevent KEYCODE_HOME
-  sleep 2
-  sh_ am kill $PKG   # process gone: the alarm has to cold-start it
   sh_ dumpsys battery unplug
   sh_ input keyevent KEYCODE_SLEEP
   sleep 3
   sh_ dumpsys deviceidle enable deep >/dev/null
   sh_ dumpsys deviceidle force-idle deep | tee -a "$SUMMARY"
-  check "deep Doze before the alarm" bash -c "[ \"\$(adb shell dumpsys deviceidle get deep | tr -d '\r')\" = IDLE ]"
-  check "process not running before the alarm" bash -c "! adb shell pidof $PKG >/dev/null"
+  check "deep Doze, screen off" deep_idle
+
+  # Cold start in Doze through the exported boot receiver (QUICKBOOT_POWERON is not a protected
+  # broadcast, so adb may send it; -f 32 = include stopped packages). It must arm from storage.
+  sh_ am broadcast -f 32 -a android.intent.action.QUICKBOOT_POWERON -n $PKG/.alarm.SystemEventReceiver | tail -1 | tee -a "$SUMMARY"
+  sleep 3
+  sh_ dumpsys alarm | grep -B2 -A8 "$PKG" | head -80 > "$OUT/alarms-after-cold-start.txt"
+  check "boot-style cold start armed an alarm clock" grep -qiE "ALARM_CLOCK|alarmClock|AlarmClockInfo|com.shadow.ascend.action.ALARM" "$OUT/alarms-after-cold-start.txt"
+  check "still in deep Doze after arming" deep_idle
+  sh_ am kill $PKG
+  sleep 2
+  check "process not running before the alarm (cold start at ring time)" no_process
+
   local now_s; now_s=$(sh_ date +%s)
   local wait_s=$(( target/1000 - now_s + 60 ))
   say "INFO  waiting up to ${wait_s}s for the real alarm"
@@ -102,21 +113,31 @@ e2e() {
   check "real alarm: alarm-stream audio playing" wait_for 20 alarm_audio
   check "real alarm: screen turned on" wait_for 20 screen_on
   check "real alarm: ring screen has focus over the lock screen" wait_for 20 ring_focused
+  sleep 1
   sh_ screencap -p /data/local/tmp/qa/api${API}_20_e2e_real_alarm_doze_locked.png
   sh_ dumpsys window | grep -iE "keyguard|lockscreen" | head -8 > "$OUT/keyguard-state.txt"
   sh_ dumpsys deviceidle unforce >/dev/null
 
-  # Process death mid-ring: kill -9 the app; the sticky service or the rescue alarm must bring it back.
+  # Process death mid-ring: SIGKILL the app; the sticky service or the rescue alarm must bring it back.
   local pid; pid=$(sh_ pidof $PKG)
   say "INFO  killing pid $pid with SIGKILL"
   adb shell run-as $PKG kill -9 "$pid" 2>&1 | tee -a "$SUMMARY"
-  sleep 2
+  sleep 1
+  if [ "$(sh_ pidof $PKG)" = "$pid" ]; then
+    say "INFO  run-as kill refused on this API; killing as root"
+    adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
+    adb shell kill -9 "$pid"
+    adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
+  fi
+  local t0; t0=$(date +%s)
   check "process actually died" bash -c "[ \"\$(adb shell pidof $PKG | tr -d '\r')\" != \"$pid\" ]"
   check "after kill -9: ring service back in the foreground" wait_for 200 ring_fg
+  say "INFO  ring back $(( $(date +%s) - t0 ))s after the kill"
   check "after kill -9: alarm audio back" wait_for 30 alarm_audio
   check "after kill -9: ring screen back" wait_for 30 ring_focused
+  sleep 1
   sh_ screencap -p /data/local/tmp/qa/api${API}_22_after_kill9.png
-  adb logcat -d | grep -iE "RingService|Scheduling restart|ascend" | tail -40 > "$OUT/kill-logcat.txt" || true
+  adb logcat -d | grep -iE "RingService|Scheduling restart|ascend" | tail -60 > "$OUT/kill-logcat.txt" || true
 
   # Fresh process (am instrument force-stops first): state is still there and the mission ends it.
   if run_instr e2e-verify -e class com.shadow.ascend.e2e.E2eVerify; then say "PASS  cold start keeps the morning; mission finishes it"; else say "FAIL  e2e verify"; return 1; fi
@@ -126,7 +147,6 @@ if ! e2e; then FAILED=1; fi
 sh_ dumpsys battery reset
 sh_ locksettings clear --old 1234 >/dev/null || true
 adb pull /data/local/tmp/qa/. "$OUT/screenshots/" >/dev/null 2>&1 || true
-rm -f "$OUT/screenshots/e2e_target_ms"
 ls "$OUT/screenshots" | tee -a "$SUMMARY"
 say "RESULT $([ $FAILED = 0 ] && echo GREEN || echo RED)"
 exit $FAILED

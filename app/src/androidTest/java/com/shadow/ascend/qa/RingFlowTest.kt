@@ -69,12 +69,12 @@ class RingFlowTest {
 
         // Rotating mid-mission must not reset or bypass it.
         Qa.find(By.pkg(pkg).text("Start")).click()
-        Qa.find(By.pkg(pkg).descStartsWith("Solve "))
+        Qa.find(By.pkg(pkg).desc("Done"))
         Qa.screenshot("02_mission")
         device.setOrientationLeft()
         Thread.sleep(1500)
         assertEquals(RingPhase.RINGING, Qa.phase())
-        Qa.find(By.pkg(pkg).descStartsWith("Solve "))
+        Qa.find(By.pkg(pkg).desc("Done"))
         device.setOrientationNatural()
         Thread.sleep(1000)
         Qa.solveOneMathProblem()
