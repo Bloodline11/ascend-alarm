@@ -61,8 +61,6 @@ android {
         abortOnError = true
         warningsAsErrors = false
         checkReleaseBuilds = false
-        htmlReport = true
-        xmlReport = false
     }
 
     testOptions {

@@ -34,6 +34,16 @@ jobs:
       - name: Lint (errors fail, warnings do not)
         run: ./gradlew --no-daemon --stacktrace lintDebug
 
+      - name: Test and lint summary
+        if: always()
+        run: |
+          echo "== Unit tests =="
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do
+            grep -o '<testsuite name="[^"]*" tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" || true
+          done
+          echo "== Lint =="
+          cat app/build/reports/lint-results-debug.txt 2>/dev/null || ls app/build/reports || true
+
       - name: Build release APK
         run: ./gradlew --no-daemon --stacktrace assembleRelease
 

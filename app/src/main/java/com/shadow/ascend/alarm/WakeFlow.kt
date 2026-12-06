@@ -58,7 +58,8 @@ class WakeFlow(
             RingController.sync(context)
             return
         }
-        if (existing != null) finalize(existing, reason = "Superseded by the next alarm")
+        // Finish the old morning without stopping the service: it switches straight to the new ring.
+        if (existing != null) finalize(existing, reason = "Superseded by the next alarm", syncService = false)
         if (state.ledger.value.any { it.epochDay == epochDay }) {
             scheduler.scheduleNext("duplicate fire")
             return
@@ -224,13 +225,14 @@ class WakeFlow(
         killed: Boolean = false,
         missed: Boolean = false,
         reason: String = "",
+        syncService: Boolean = true,
     ) {
         scheduler.cancel(AlarmKind.SNOOZE)
         scheduler.cancel(AlarmKind.WAKE_CHECK)
         state.setSession(null)
         if (s.isTest) {
             state.log("test", "Test alarm finished")
-            RingController.sync(context)
+            if (syncService) RingController.sync(context)
             scheduler.scheduleNext("test finished")
             return
         }
@@ -250,7 +252,7 @@ class WakeFlow(
             checklistDone = s.checklistDone,
         )
         recordOutcome(record, easy)
-        RingController.sync(context)
+        if (syncService) RingController.sync(context)
         scheduler.scheduleNext("morning finished")
     }
 
