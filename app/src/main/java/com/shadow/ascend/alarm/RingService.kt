@@ -1,0 +1,260 @@
+package com.shadow.ascend.alarm
+
+import android.app.Notification
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import androidx.core.app.ServiceCompat
+import com.shadow.ascend.AppContainer
+import com.shadow.ascend.container
+import com.shadow.ascend.data.RingPhase
+import com.shadow.ascend.data.RingSession
+import com.shadow.ascend.domain.VibrationPattern
+import com.shadow.ascend.domain.VibrationPatterns
+import com.shadow.ascend.ui.ring.RingActivity
+
+/**
+ * Foreground service that owns the sound, vibration and wake lock. It follows the persisted
+ * session: RINGING -> full alarm, WAKE_CHECK_ACTIVE -> gentle check with a deadline, otherwise
+ * it stops. Audio lives here, not in the activity, so locking the phone mid-mission keeps ringing.
+ *
+ * Type: systemExempted on Android 14+ (allowed because we hold USE_EXACT_ALARM; no time limit,
+ * not blocked from boot), mediaPlayback below that or if systemExempted is refused.
+ */
+class RingService : Service() {
+    private enum class Mode { NONE, PRE, RING, CHECK }
+
+    private lateinit var c: AppContainer
+    private lateinit var player: AlarmPlayer
+    private lateinit var vibrator: AlarmVibrator
+    private val handler = Handler(Looper.getMainLooper())
+    private var mode = Mode.NONE
+    private var modeKey: String? = null
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var ringStartedAt = 0L
+    private var lastLaunchAt = 0L
+    private var lastHeartbeatAt = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        c = applicationContext.container
+        player = AlarmPlayer(this)
+        vibrator = AlarmVibrator(this)
+        RingController.service = this
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        refresh(intent?.action)
+        return START_STICKY
+    }
+
+    fun requestRefresh() {
+        if (Looper.myLooper() == Looper.getMainLooper()) refresh(null) else handler.post { refresh(null) }
+    }
+
+    /** Decide what to do from the persisted session, always entering the foreground first. */
+    fun refresh(action: String?) {
+        val session = c.state.session.value
+        val target = when {
+            session?.phase == RingPhase.RINGING -> Mode.RING
+            session?.phase == RingPhase.WAKE_CHECK_ACTIVE -> Mode.CHECK
+            action == ACTION_STOP_PRE -> Mode.NONE
+            action == ACTION_PRE && session == null -> Mode.PRE
+            mode == Mode.PRE && session == null -> Mode.PRE
+            else -> Mode.NONE
+        }
+        goForeground(notificationFor(target, session))
+        when (target) {
+            Mode.RING -> enterRing(session!!)
+            Mode.CHECK -> enterCheck(session!!)
+            Mode.PRE -> enterPre()
+            Mode.NONE -> shutdown()
+        }
+    }
+
+    private fun notificationFor(target: Mode, session: RingSession?): Notification = when (target) {
+        Mode.RING -> Notifications.ring(this, session?.wakeCheckMissed == true)
+        Mode.CHECK -> Notifications.wakeCheck(this, c.settings.current.alarm.wakeCheckResponseSeconds)
+        Mode.PRE -> Notifications.preAlarm(this)
+        Mode.NONE -> Notifications.working(this)
+    }
+
+    private fun foregroundType(): Int = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && c.scheduler.canScheduleExact() ->
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+        else -> 0
+    }
+
+    private fun goForeground(notification: Notification) {
+        val type = foregroundType()
+        try {
+            ServiceCompat.startForeground(this, Notifications.ID_SERVICE, notification, type)
+        } catch (e: Exception) {
+            c.state.log("error", "startForeground($type) failed: ${e.javaClass.simpleName}")
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceCompat.startForeground(
+                        this, Notifications.ID_SERVICE, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+                    )
+                } else {
+                    startForeground(Notifications.ID_SERVICE, notification)
+                }
+            } catch (e2: Exception) {
+                c.state.log("error", "Foreground fallback failed: ${e2.javaClass.simpleName}")
+                runCatching { getSystemService(NotificationManager::class.java)?.notify(Notifications.ID_SERVICE, notification) }
+            }
+        }
+    }
+
+    private fun enterRing(session: RingSession) {
+        Notifications.cancelFallback(this)
+        val key = "ring:${session.id}:${session.ringSeq}"
+        if (mode == Mode.RING && modeKey == key) return
+        stopOutputs()
+        mode = Mode.RING
+        modeKey = key
+        acquireWakeLock()
+        val cfg = c.settings.current.alarm
+        ringStartedAt = System.currentTimeMillis()
+        lastLaunchAt = 0L
+        player.start(
+            sources = Sounds.main(this, cfg, session.epochDay),
+            startVolume = 0.1f,
+            endVolume = 1f,
+            rampMillis = cfg.safeRampSeconds * 1000L,
+            boostStream = cfg.forceMaxAlarmVolume,
+        )
+        vibrator.start(cfg.vibration, VibrationPatterns.escalationLevel(0, cfg.safeRampSeconds * 1000L))
+        launchRingScreen()
+        handler.post(ringWatchdog)
+        val autoStopAt = session.phaseStartedAtMs + cfg.autoStopMinutes.coerceIn(5, 60) * 60_000L
+        handler.postDelayed({ c.wakeFlow.autoStop() }, (autoStopAt - System.currentTimeMillis()).coerceAtLeast(1_000L))
+    }
+
+    private fun enterCheck(session: RingSession) {
+        val key = "check:${session.id}:${session.wakeChecksPassed}"
+        if (mode == Mode.CHECK && modeKey == key) return
+        stopOutputs()
+        mode = Mode.CHECK
+        modeKey = key
+        acquireWakeLock()
+        val cfg = c.settings.current.alarm
+        player.start(Sounds.gentle(this), 0.3f, 0.8f, 20_000L, boostStream = false)
+        vibrator.start(VibrationPattern.PULSE, 0.6f)
+        val deadline = session.phaseStartedAtMs + cfg.wakeCheckResponseSeconds.coerceIn(30, 180) * 1000L
+        handler.postDelayed({ c.wakeFlow.missWakeCheck() }, (deadline - System.currentTimeMillis()).coerceAtLeast(1_000L))
+        handler.post(heartbeat)
+    }
+
+    private fun enterPre() {
+        if (mode == Mode.PRE) return
+        stopOutputs()
+        mode = Mode.PRE
+        modeKey = "pre"
+        acquireWakeLock()
+        player.start(Sounds.gentle(this), 0.05f, 0.35f, 60_000L, boostStream = false)
+        handler.postDelayed({ if (mode == Mode.PRE) shutdown() }, PRE_ALARM_MS)
+    }
+
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            c.wakeFlow.heartbeat()
+            handler.postDelayed(this, 30_000L)
+        }
+    }
+
+    /** Every few seconds: heartbeat, vibration escalation, ducking during the mission, relaunch the screen if he left it. */
+    private val ringWatchdog = object : Runnable {
+        override fun run() {
+            if (mode != Mode.RING) return
+            val now = System.currentTimeMillis()
+            if (now - lastHeartbeatAt >= 30_000L) {
+                lastHeartbeatAt = now
+                c.wakeFlow.heartbeat()
+            }
+            val cfg = c.settings.current.alarm
+            vibrator.setLevel(VibrationPatterns.escalationLevel(now - ringStartedAt, cfg.safeRampSeconds * 2000L))
+            val interacting = RingController.activityVisible && now - RingController.lastInteractionAtMs < 10_000L
+            player.setDucked(interacting)
+            if (!RingController.activityVisible && now - lastLaunchAt > RELAUNCH_MS) {
+                launchRingScreen()
+                repostNotification()
+            }
+            handler.postDelayed(this, WATCHDOG_MS)
+        }
+    }
+
+    private fun launchRingScreen() {
+        lastLaunchAt = System.currentTimeMillis()
+        try {
+            startActivity(RingActivity.intent(this))
+        } catch (e: Exception) {
+            // Background activity starts can be blocked; the full-screen intent covers that case.
+        }
+    }
+
+    private fun repostNotification() {
+        val session = c.state.session.value
+        val target = when (session?.phase) {
+            RingPhase.RINGING -> Mode.RING
+            RingPhase.WAKE_CHECK_ACTIVE -> Mode.CHECK
+            else -> mode
+        }
+        runCatching {
+            getSystemService(NotificationManager::class.java)?.notify(Notifications.ID_SERVICE, notificationFor(target, session))
+        }
+    }
+
+    private fun acquireWakeLock() {
+        if (wakeLock?.isHeld == true) return
+        val pm = getSystemService(PowerManager::class.java) ?: return
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Ascend:ring").apply {
+            setReferenceCounted(false)
+            acquire(WAKE_LOCK_MS)
+        }
+    }
+
+    private fun stopOutputs() {
+        handler.removeCallbacksAndMessages(null)
+        player.stop()
+        vibrator.stop()
+    }
+
+    private fun shutdown() {
+        stopOutputs()
+        mode = Mode.NONE
+        modeKey = null
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        stopOutputs()
+        wakeLock?.let { if (it.isHeld) it.release() }
+        if (RingController.service === this) RingController.service = null
+        super.onDestroy()
+    }
+
+    companion object {
+        const val ACTION_SYNC = "com.shadow.ascend.ring.SYNC"
+        const val ACTION_PRE = "com.shadow.ascend.ring.PRE"
+        const val ACTION_STOP_PRE = "com.shadow.ascend.ring.STOP_PRE"
+        const val ACTION_REPOST = "com.shadow.ascend.ring.REPOST"
+
+        private const val WATCHDOG_MS = 2_000L
+        private const val RELAUNCH_MS = 6_000L
+        private const val PRE_ALARM_MS = 120_000L
+        private const val WAKE_LOCK_MS = 65 * 60_000L
+    }
+}

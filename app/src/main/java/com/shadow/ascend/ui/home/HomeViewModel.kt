@@ -1,0 +1,99 @@
+package com.shadow.ascend.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.shadow.ascend.AppContainer
+import com.shadow.ascend.data.ArmedAlarm
+import com.shadow.ascend.domain.AppSettings
+import com.shadow.ascend.domain.DayOverride
+import com.shadow.ascend.domain.PacingEngine
+import com.shadow.ascend.domain.ProgressState
+import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.domain.WakeRecord
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
+import java.time.LocalDateTime
+
+data class HomeUi(
+    val settings: AppSettings,
+    val progress: ProgressState,
+    val armed: ArmedAlarm?,
+    val records: List<WakeRecord>,
+    val nowMs: Long,
+    val issues: Int = 0,
+)
+
+class HomeViewModel(private val c: AppContainer) : ViewModel() {
+    private val issues = MutableStateFlow(0)
+    private val ticker = flow {
+        while (true) {
+            emit(System.currentTimeMillis())
+            delay(30_000)
+        }
+    }
+
+    val ui: StateFlow<HomeUi> = combine(
+        combine(c.settings.settings, c.state.progress, c.state.armed, c.state.ledger, ticker) { s, p, a, l, t ->
+            HomeUi(s, p, a, l, t)
+        },
+        issues,
+    ) { u, i -> u.copy(issues = i) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            HomeUi(c.settings.current, c.state.progress.value, c.state.armed.value, c.state.ledger.value, System.currentTimeMillis()),
+        )
+
+    fun refreshIssues() {
+        issues.value = c.reliability.check().count { it.required && !it.ok }
+    }
+
+    fun setPaused(paused: Boolean) {
+        c.settings.update { it.copy(plan = it.plan.copy(paused = paused)) }
+        c.scheduler.scheduleNext(if (paused) "paused" else "resumed")
+    }
+
+    fun setEnabled(enabled: Boolean) {
+        c.settings.update { it.copy(plan = it.plan.copy(enabled = enabled)) }
+        c.scheduler.scheduleNext(if (enabled) "enabled" else "disabled")
+    }
+
+    fun acceptSpeedUp() {
+        val faster = c.settings.current.plan.pace.faster() ?: return dismissSpeedUp()
+        c.settings.update { it.copy(plan = it.plan.copy(pace = faster)) }
+        dismissSpeedUp()
+    }
+
+    fun dismissSpeedUp() {
+        c.state.setProgress(PacingEngine.dismissSpeedUp(c.state.progress.value))
+        c.scheduler.scheduleNext("speed-up answered")
+    }
+}
+
+class OverrideViewModel(private val c: AppContainer) : ViewModel() {
+    val settings: StateFlow<AppSettings> = c.settings.settings
+
+    /** Planned time for a date ignoring overrides, for display. */
+    fun plannedFor(date: LocalDate): LocalDateTime? =
+        RisePlanner.alarmDateTime(date, c.settings.current.plan, emptyList(), c.state.progress.value)
+
+    fun set(date: LocalDate, minuteOfDay: Int?) {
+        val today = LocalDate.now().toEpochDay()
+        c.settings.update { s ->
+            val kept = s.overrides.filter { it.epochDay != date.toEpochDay() && it.epochDay >= today - 1 }
+            s.copy(overrides = kept + DayOverride(date.toEpochDay(), minuteOfDay))
+        }
+        c.scheduler.scheduleNext("override set")
+    }
+
+    fun clear(date: LocalDate) {
+        c.settings.update { s -> s.copy(overrides = s.overrides.filter { it.epochDay != date.toEpochDay() }) }
+        c.scheduler.scheduleNext("override cleared")
+    }
+}

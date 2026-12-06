@@ -1,0 +1,127 @@
+package com.shadow.ascend.data
+
+import android.content.Context
+import com.shadow.ascend.domain.ProgressState
+import com.shadow.ascend.domain.WakeRecord
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+
+/**
+ * Engine state in device-protected storage: pacing progress, the morning in progress, a short
+ * ledger of recent mornings (for handled-day checks and locked-boot use), and queues that are
+ * flushed into Room once the user has unlocked.
+ */
+class EngineStateStore(context: Context) {
+    private val prefs = DeviceStorage.prefs(context, "ascend_engine")
+
+    private val progressState = MutableStateFlow(read(K_PROGRESS, ProgressState.serializer()) ?: ProgressState())
+    private val sessionState = MutableStateFlow(read(K_SESSION, RingSession.serializer()))
+    private val armedState = MutableStateFlow(read(K_ARMED, ArmedAlarm.serializer()))
+    private val ledgerState = MutableStateFlow(read(K_LEDGER, RECORDS) ?: emptyList())
+
+    val progress: StateFlow<ProgressState> = progressState.asStateFlow()
+    val session: StateFlow<RingSession?> = sessionState.asStateFlow()
+    val armed: StateFlow<ArmedAlarm?> = armedState.asStateFlow()
+    val ledger: StateFlow<List<WakeRecord>> = ledgerState.asStateFlow()
+
+    @Synchronized
+    fun setProgress(value: ProgressState) {
+        write(K_PROGRESS, ProgressState.serializer(), value)
+        progressState.value = value
+    }
+
+    @Synchronized
+    fun setSession(value: RingSession?) {
+        write(K_SESSION, RingSession.serializer(), value)
+        sessionState.value = value
+    }
+
+    @Synchronized
+    fun updateSession(transform: (RingSession) -> RingSession): RingSession? {
+        val s = sessionState.value ?: return null
+        val next = transform(s)
+        setSession(next)
+        return next
+    }
+
+    @Synchronized
+    fun setArmed(value: ArmedAlarm?) {
+        write(K_ARMED, ArmedAlarm.serializer(), value)
+        armedState.value = value
+    }
+
+    /** Adds or replaces the record for its day, keeping the newest [LEDGER_SIZE]. Also queues it for Room. */
+    @Synchronized
+    fun putRecord(record: WakeRecord) {
+        val next = (ledgerState.value.filter { it.epochDay != record.epochDay } + record)
+            .sortedBy { it.epochDay }
+            .takeLast(LEDGER_SIZE)
+        write(K_LEDGER, RECORDS, next)
+        ledgerState.value = next
+        val pending = (read(K_PENDING_RECORDS, RECORDS) ?: emptyList()).filter { it.epochDay != record.epochDay } + record
+        write(K_PENDING_RECORDS, RECORDS, pending)
+    }
+
+    fun handledDays(): Set<Long> {
+        val days = ledgerState.value.map { it.epochDay }.toMutableSet()
+        sessionState.value?.takeIf { !it.isTest }?.let { days += it.epochDay }
+        return days
+    }
+
+    @Synchronized
+    fun takePendingRecords(): List<WakeRecord> {
+        val pending = read(K_PENDING_RECORDS, RECORDS) ?: emptyList()
+        prefs.edit().remove(K_PENDING_RECORDS).commit()
+        return pending
+    }
+
+    @Synchronized
+    fun requeueRecords(records: List<WakeRecord>) {
+        val pending = (read(K_PENDING_RECORDS, RECORDS) ?: emptyList()) + records
+        write(K_PENDING_RECORDS, RECORDS, pending.distinctBy { it.epochDay })
+    }
+
+    @Synchronized
+    fun log(type: String, message: String, atMs: Long = System.currentTimeMillis()) {
+        val events = ((read(K_PENDING_EVENTS, EVENTS) ?: emptyList()) + LogEvent(atMs, type, message)).takeLast(200)
+        write(K_PENDING_EVENTS, EVENTS, events)
+    }
+
+    @Synchronized
+    fun takePendingEvents(): List<LogEvent> {
+        val events = read(K_PENDING_EVENTS, EVENTS) ?: emptyList()
+        prefs.edit().remove(K_PENDING_EVENTS).commit()
+        return events
+    }
+
+    var backupAlarmKey: String?
+        get() = prefs.getString(K_BACKUP, null)
+        set(value) {
+            prefs.edit().putString(K_BACKUP, value).commit()
+        }
+
+    private fun <T> read(key: String, serializer: KSerializer<T>): T? =
+        prefs.getString(key, null)?.let { runCatching { AscendJson.decodeFromString(serializer, it) }.getOrNull() }
+
+    private fun <T> write(key: String, serializer: KSerializer<T>, value: T?) {
+        val editor = prefs.edit()
+        if (value == null) editor.remove(key) else editor.putString(key, AscendJson.encodeToString(serializer, value))
+        editor.commit()
+    }
+
+    private companion object {
+        const val LEDGER_SIZE = 60
+        const val K_PROGRESS = "progress"
+        const val K_SESSION = "session"
+        const val K_ARMED = "armed"
+        const val K_LEDGER = "ledger"
+        const val K_PENDING_RECORDS = "pending_records"
+        const val K_PENDING_EVENTS = "pending_events"
+        const val K_BACKUP = "backup_key"
+        val RECORDS = ListSerializer(WakeRecord.serializer())
+        val EVENTS = ListSerializer(LogEvent.serializer())
+    }
+}

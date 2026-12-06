@@ -1,0 +1,173 @@
+package com.shadow.ascend.domain
+
+import com.shadow.ascend.domain.mission.MissionSpec
+import kotlinx.serialization.Serializable
+
+/** Pace presets from the brief: minutes moved per step and clean days needed to hold each step. */
+@Serializable
+enum class Pace(val stepMinutes: Int, val holdDays: Int, val label: String) {
+    GENTLE(10, 3, "Gentle"),
+    STANDARD(15, 2, "Standard"),
+    FAST(15, 1, "Fast"),
+    AGGRESSIVE(30, 1, "Aggressive"),
+    CUSTOM(15, 2, "Custom");
+
+    /** Aggressive shifts faster than the evidence supports without light therapy. */
+    val needsWarning: Boolean get() = this == AGGRESSIVE
+
+    fun faster(): Pace? = when (this) {
+        GENTLE -> STANDARD
+        STANDARD -> FAST
+        FAST -> AGGRESSIVE
+        AGGRESSIVE, CUSTOM -> null
+    }
+}
+
+@Serializable
+enum class WeekendMode(val label: String) {
+    /** Same time as weekdays, the plan does not advance. */
+    HOLD("Hold the step"),
+
+    /** Later by [PlanConfig.sleepInMinutes] (capped at 60), the plan does not advance. */
+    SLEEP_IN("Sleep in (capped)"),
+
+    /** Weekends are ordinary plan days. */
+    SAME_AS_WEEKDAYS("Same as weekdays"),
+}
+
+/**
+ * The Rise Plan. Times are minutes after midnight (local wall clock); dates are epoch days.
+ * Everything is stored as wall-clock time and turned into an instant only when scheduling,
+ * so GMT/BST changes are handled by java.time.
+ */
+@Serializable
+data class PlanConfig(
+    val startWakeMinute: Int = 8 * 60,
+    val goalWakeMinute: Int = 6 * 60,
+    val pace: Pace = Pace.STANDARD,
+    val customStepMinutes: Int = 15,
+    val customHoldDays: Int = 2,
+    val startEpochDay: Long = 0,
+    val weekendMode: WeekendMode = WeekendMode.SLEEP_IN,
+    val sleepInMinutes: Int = 30,
+    val sleepNeedMinutes: Int = 7 * 60 + 45,
+    val enabled: Boolean = true,
+    val paused: Boolean = false,
+) {
+    val stepMinutes: Int get() = if (pace == Pace.CUSTOM) customStepMinutes.coerceIn(1, 120) else pace.stepMinutes
+    val holdDays: Int get() = if (pace == Pace.CUSTOM) customHoldDays.coerceIn(1, 14) else pace.holdDays
+    val cappedSleepInMinutes: Int get() = sleepInMinutes.coerceIn(0, MAX_SLEEP_IN_MINUTES)
+
+    companion object {
+        const val MAX_SLEEP_IN_MINUTES = 60
+        /** A plan may move the wake time at most this far earlier. */
+        const val MAX_SHIFT_MINUTES = 12 * 60
+    }
+}
+
+@Serializable
+enum class VibrationPattern(val label: String) {
+    OFF("Off"),
+    PULSE("Pulse"),
+    HEARTBEAT("Heartbeat"),
+    ESCALATING("Escalating"),
+    CONTINUOUS("Continuous"),
+}
+
+@Serializable
+data class AlarmConfig(
+    val preAlarmEnabled: Boolean = true,
+    val preAlarmMinutes: Int = 15,
+    val rampSeconds: Int = 45,
+    val forceMaxAlarmVolume: Boolean = true,
+    val vibration: VibrationPattern = VibrationPattern.ESCALATING,
+    val maxSnoozes: Int = 1,
+    val snoozeMinutes: Int = 7,
+    val wakeChecks: Int = 1,
+    val wakeCheckIntervalMinutes: Int = 5,
+    val wakeCheckResponseSeconds: Int = 60,
+    val soundUri: String? = null,
+    val rotateSounds: Boolean = true,
+    val backupClockAlarm: Boolean = false,
+    val bedtimeReminder: Boolean = true,
+    val bedtimeLeadMinutes: List<Int> = listOf(60, 15),
+    val maxBrightness: Boolean = true,
+    val autoStopMinutes: Int = 30,
+) {
+    val safeMaxSnoozes: Int get() = maxSnoozes.coerceIn(0, 2)
+    val safeSnoozeMinutes: Int get() = snoozeMinutes.coerceIn(5, 9)
+    val safeWakeChecks: Int get() = wakeChecks.coerceIn(0, 3)
+    val safeWakeCheckInterval: Int get() = wakeCheckIntervalMinutes.coerceIn(5, 15)
+    val safePreAlarmMinutes: Int get() = preAlarmMinutes.coerceIn(10, 20)
+    val safeRampSeconds: Int get() = rampSeconds.coerceIn(10, 120)
+}
+
+/** A one-off change for a single date. [minuteOfDay] null means no alarm that day. */
+@Serializable
+data class DayOverride(val epochDay: Long, val minuteOfDay: Int? = null)
+
+@Serializable
+data class AppSettings(
+    val plan: PlanConfig = PlanConfig(),
+    val alarm: AlarmConfig = AlarmConfig(),
+    val missions: List<MissionSpec> = listOf(MissionSpec()),
+    val registeredCode: String? = null,
+    val registeredCodeLabel: String? = null,
+    val overrides: List<DayOverride> = emptyList(),
+    val onboarded: Boolean = false,
+)
+
+/** Adaptive pacing state, updated once per day by [PacingEngine]. */
+@Serializable
+data class ProgressState(
+    val advancedMinutes: Int = 0,
+    val cleanStreak: Int = 0,
+    val failDays: List<Long> = emptyList(),
+    val easyStreak: Int = 0,
+    val speedUpSuggested: Boolean = false,
+    val lastAppliedDay: Long = Long.MIN_VALUE,
+)
+
+@Serializable
+enum class WakeOutcome(val label: String) {
+    /** Dismissed by mission, passed every Wake-Up Check, no snoozes. */
+    CLEAN("Clean wake"),
+
+    /** Snoozed at least once. Holds the step. */
+    SOFT_FAIL("Snoozed"),
+
+    /** Missed a Wake-Up Check, auto-stopped, killed or missed. Holds; two in three days roll back. */
+    FAIL("Failed"),
+}
+
+/** How a date counts for pacing. */
+@Serializable
+enum class DayKind {
+    /** Clean wakes advance the plan. */
+    NORMAL,
+
+    /** Weekend hold: clean wakes do not advance, fails still count. */
+    HOLD,
+
+    /** One-off override or paused plan: nothing changes. */
+    NEUTRAL,
+}
+
+/** One finished morning, stored in the device-protected ledger and in Room. */
+@Serializable
+data class WakeRecord(
+    val epochDay: Long,
+    val outcome: WakeOutcome,
+    val kind: DayKind,
+    val scheduledAtMs: Long,
+    val firstRingAtMs: Long? = null,
+    val dismissedAtMs: Long? = null,
+    val snoozes: Int = 0,
+    val wakeChecksPassed: Int = 0,
+    val wakeCheckMissed: Boolean = false,
+    val reason: String = "",
+    val checklistDone: Int = 0,
+) {
+    val secondsToDismiss: Long?
+        get() = if (firstRingAtMs != null && dismissedAtMs != null) (dismissedAtMs - firstRingAtMs) / 1000 else null
+}

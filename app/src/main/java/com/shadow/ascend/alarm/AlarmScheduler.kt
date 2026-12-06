@@ -1,0 +1,133 @@
+package com.shadow.ascend.alarm
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import com.shadow.ascend.data.AlarmKind
+import com.shadow.ascend.data.ArmedAlarm
+import com.shadow.ascend.data.EngineStateStore
+import com.shadow.ascend.data.SettingsStore
+import com.shadow.ascend.domain.AlarmSlot
+import com.shadow.ascend.domain.BedtimePlanner
+import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.ui.MainActivity
+import java.time.ZonedDateTime
+
+/**
+ * The only class that talks to AlarmManager. [scheduleNext] is idempotent: it recomputes the next
+ * alarm from the plan (wall-clock time + current zone) and re-arms it. It is called from every
+ * receiver, on app open, after every ring and by the daily self-heal job.
+ */
+class AlarmScheduler(
+    private val context: Context,
+    private val settings: SettingsStore,
+    private val state: EngineStateStore,
+) {
+    private val alarmManager: AlarmManager = context.getSystemService(AlarmManager::class.java)
+
+    fun canScheduleExact(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+
+    @Synchronized
+    fun scheduleNext(reason: String, now: ZonedDateTime = ZonedDateTime.now()): AlarmSlot? {
+        val s = settings.current
+        val slot = RisePlanner.nextAlarm(now, s.plan, s.overrides, state.progress.value, state.handledDays())
+        if (slot == null) {
+            listOf(AlarmKind.MAIN, AlarmKind.PRE, AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2).forEach(::cancel)
+            if (state.armed.value != null) state.log("armed", "No alarm scheduled ($reason)")
+            state.setArmed(null)
+            return null
+        }
+        val nowMs = now.toInstant().toEpochMilli()
+        val triggerMs = slot.trigger.toInstant().toEpochMilli()
+        val previous = state.armed.value
+
+        armAlarmClock(AlarmKind.MAIN, triggerMs, slot.epochDay)
+
+        val preMs = triggerMs - s.alarm.safePreAlarmMinutes * 60_000L
+        if (s.alarm.preAlarmEnabled && preMs > nowMs) armExact(AlarmKind.PRE, preMs, slot.epochDay) else cancel(AlarmKind.PRE)
+
+        val bedKinds = listOf(AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2)
+        val leads = s.alarm.bedtimeLeadMinutes.distinct().sortedDescending().take(2)
+        val bedtime = BedtimePlanner.bedtime(slot.trigger, s.plan.sleepNeedMinutes)
+        bedKinds.forEachIndexed { i, kind ->
+            val lead = leads.getOrNull(i)
+            val at = lead?.let { bedtime.minusMinutes(it.toLong()).toInstant().toEpochMilli() }
+            if (s.alarm.bedtimeReminder && !slot.isOverride && at != null && at > nowMs) {
+                armExact(kind, at, slot.epochDay, lead)
+            } else {
+                cancel(kind)
+            }
+        }
+
+        state.setArmed(ArmedAlarm(slot.epochDay, triggerMs))
+        if (previous?.triggerAtMs != triggerMs) state.log("armed", "Next alarm ${slot.trigger.toLocalDateTime()} ($reason)")
+        return slot
+    }
+
+    /** A real alarm clock: Doze-proof, never deferred, shows the alarm icon. */
+    fun armAlarmClock(kind: AlarmKind, atMs: Long, epochDay: Long) {
+        val operation = operation(kind, epochDay, 0)
+        val show = PendingIntent.getActivity(
+            context,
+            kind.requestCode,
+            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        try {
+            if (canScheduleExact()) {
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(atMs, show), operation)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, operation)
+                state.log("degraded", "Exact alarms not allowed, using an inexact alarm for $kind")
+            }
+        } catch (e: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, operation)
+            state.log("degraded", "Exact alarm refused for $kind: ${e.message}")
+        }
+    }
+
+    private fun armExact(kind: AlarmKind, atMs: Long, epochDay: Long, lead: Int = 0) {
+        val operation = operation(kind, epochDay, lead)
+        try {
+            if (canScheduleExact()) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, operation)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, operation)
+            }
+        } catch (e: SecurityException) {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, operation)
+        }
+    }
+
+    fun cancel(kind: AlarmKind) {
+        val pi = PendingIntent.getBroadcast(
+            context, kind.requestCode, baseIntent(),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+        ) ?: return
+        alarmManager.cancel(pi)
+        pi.cancel()
+    }
+
+    /** False after a force stop (Android 15 cancels our pending intents) or if the alarm was lost. */
+    fun isArmed(kind: AlarmKind): Boolean = PendingIntent.getBroadcast(
+        context, kind.requestCode, baseIntent(),
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+    ) != null
+
+    fun systemNextAlarmClockMs(): Long? = alarmManager.nextAlarmClock?.triggerTime
+
+    private fun baseIntent() = Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_FIRE)
+
+    private fun operation(kind: AlarmKind, epochDay: Long, lead: Int): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        kind.requestCode,
+        baseIntent()
+            .putExtra(AlarmReceiver.EXTRA_KIND, kind.name)
+            .putExtra(AlarmReceiver.EXTRA_DAY, epochDay)
+            .putExtra(AlarmReceiver.EXTRA_LEAD, lead),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}

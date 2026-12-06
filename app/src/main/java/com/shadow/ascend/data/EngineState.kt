@@ -1,0 +1,58 @@
+package com.shadow.ascend.data
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+enum class AlarmKind(val requestCode: Int) {
+    MAIN(100),
+    PRE(101),
+    SNOOZE(102),
+    WAKE_CHECK(103),
+    TEST(104),
+    BEDTIME_1(105),
+    BEDTIME_2(106),
+}
+
+@Serializable
+enum class RingPhase {
+    /** Full alarm with mission on screen. */
+    RINGING,
+
+    /** Snoozed; a SNOOZE alarm is armed for [RingSession.nextAtMs]. */
+    SNOOZED,
+
+    /** Dismissed; a WAKE_CHECK alarm is armed for [RingSession.nextAtMs]. */
+    WAKE_CHECK_PENDING,
+
+    /** Wake-Up Check notification is up; he has a short window to tap it. */
+    WAKE_CHECK_ACTIVE,
+}
+
+/** The morning in progress. Persisted so it survives process death and reboots. */
+@Serializable
+data class RingSession(
+    val id: Long,
+    val epochDay: Long,
+    val isTest: Boolean,
+    val kind: com.shadow.ascend.domain.DayKind,
+    val scheduledAtMs: Long,
+    val phase: RingPhase,
+    val firstRingAtMs: Long,
+    val phaseStartedAtMs: Long,
+    val ringSeq: Int = 1,
+    val snoozesUsed: Int = 0,
+    val wakeChecksPassed: Int = 0,
+    val wakeCheckMissed: Boolean = false,
+    val dismissedAtMs: Long? = null,
+    val nextAtMs: Long? = null,
+    val missionIndex: Int = 0,
+    val heartbeatAtMs: Long = 0,
+    val checklistDone: Int = 0,
+)
+
+/** What scheduleNext() last armed, used for missed-alarm detection and self-heal. */
+@Serializable
+data class ArmedAlarm(val epochDay: Long, val triggerAtMs: Long)
+
+@Serializable
+data class LogEvent(val atMs: Long, val type: String, val message: String)

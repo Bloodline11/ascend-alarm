@@ -1,0 +1,210 @@
+package com.shadow.ascend.alarm
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.media.ToneGenerator
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import com.shadow.ascend.R
+import com.shadow.ascend.domain.AlarmConfig
+import com.shadow.ascend.domain.VolumeRamp
+
+/**
+ * Alarm audio: USAGE_ALARM (plays through DND/silent on the alarm stream), our own volume ramp,
+ * optional alarm-stream boost to max (restored afterwards), output pinned to the built-in speaker
+ * so it never plays only into earbuds, and a ToneGenerator fallback if no sound can be opened.
+ * Pauses only for a phone call; other apps taking audio focus do not silence it.
+ */
+class AlarmPlayer(private val context: Context) {
+    private val audio: AudioManager = context.getSystemService(AudioManager::class.java)
+    private val handler = Handler(Looper.getMainLooper())
+    private val attributes: AudioAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    private var player: MediaPlayer? = null
+    private var tone: ToneGenerator? = null
+    private var focusRequest: AudioFocusRequest? = null
+    private var savedStreamVolume: Int? = null
+    private var startedAt = 0L
+    private var rampMs = 0L
+    private var from = 1f
+    private var to = 1f
+    private var ducked = false
+    private var pausedForCall = false
+
+    val isPlaying: Boolean get() = player != null || tone != null
+
+    fun start(sources: List<Uri>, startVolume: Float, endVolume: Float, rampMillis: Long, boostStream: Boolean) {
+        stop()
+        adjustStream(boostStream)
+        requestFocus()
+        from = startVolume
+        to = endVolume
+        rampMs = rampMillis
+        startedAt = SystemClock.elapsedRealtime()
+        player = sources.firstNotNullOfOrNull { open(it) }
+        if (player == null) startTone()
+        applyVolume()
+        handler.post(tick)
+    }
+
+    fun setDucked(value: Boolean) {
+        if (ducked == value) return
+        ducked = value
+        applyVolume()
+    }
+
+    fun stop() {
+        handler.removeCallbacksAndMessages(null)
+        player?.let { p ->
+            runCatching { p.stop() }
+            p.release()
+        }
+        player = null
+        tone?.release()
+        tone = null
+        pausedForCall = false
+        focusRequest?.let { audio.abandonAudioFocusRequest(it) }
+        focusRequest = null
+        savedStreamVolume?.let { v -> runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, v, 0) } }
+        savedStreamVolume = null
+    }
+
+    private val tick = object : Runnable {
+        override fun run() {
+            applyVolume()
+            if (pausedForCall && !inCall()) {
+                pausedForCall = false
+                runCatching { player?.start() }
+            }
+            handler.postDelayed(this, 250)
+        }
+    }
+
+    private fun applyVolume() {
+        val elapsed = SystemClock.elapsedRealtime() - startedAt
+        val v = VolumeRamp.volumeAt(elapsed, rampMs, from, to) * (if (ducked) DUCK else 1f)
+        runCatching { player?.setVolume(v, v) }
+    }
+
+    private fun open(uri: Uri): MediaPlayer? {
+        val mp = MediaPlayer()
+        return try {
+            mp.setAudioAttributes(attributes)
+            mp.setDataSource(context, uri)
+            mp.isLooping = true
+            mp.prepare()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) speaker()?.let { mp.setPreferredDevice(it) }
+            mp.setVolume(from, from)
+            mp.start()
+            mp
+        } catch (e: Exception) {
+            mp.release()
+            null
+        }
+    }
+
+    private fun speaker(): AudioDeviceInfo? =
+        audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+
+    private fun startTone() {
+        val generator = runCatching { ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME) }.getOrNull() ?: return
+        tone = generator
+        val beep = object : Runnable {
+            override fun run() {
+                if (tone == null) return
+                runCatching { generator.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 900) }
+                handler.postDelayed(this, 1_200)
+            }
+        }
+        handler.post(beep)
+    }
+
+    private fun adjustStream(boost: Boolean) {
+        runCatching {
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val current = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+            val target = when {
+                boost -> max
+                current == 0 -> (max * 2) / 3
+                else -> current
+            }
+            if (target != current) {
+                savedStreamVolume = current
+                audio.setStreamVolume(AudioManager.STREAM_ALARM, target, 0)
+            }
+        }
+    }
+
+    private fun requestFocus() {
+        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(attributes)
+            .setWillPauseWhenDucked(false)
+            .setOnAudioFocusChangeListener({ change ->
+                when (change) {
+                    AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT ->
+                        if (inCall()) {
+                            pausedForCall = true
+                            runCatching { player?.pause() }
+                        }
+                    AudioManager.AUDIOFOCUS_GAIN -> if (pausedForCall) {
+                        pausedForCall = false
+                        runCatching { player?.start() }
+                    }
+                }
+            }, handler)
+            .build()
+        focusRequest = request
+        runCatching { audio.requestAudioFocus(request) }
+    }
+
+    private fun inCall(): Boolean =
+        audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
+
+    private companion object {
+        const val DUCK = 0.35f
+    }
+}
+
+/** Sound choice: chosen sound, else weekly rotation (so he doesn't habituate), always with fallbacks. */
+object Sounds {
+    fun raw(context: Context, id: Int): Uri = Uri.parse("android.resource://${context.packageName}/$id")
+
+    fun main(context: Context, config: AlarmConfig, epochDay: Long): List<Uri> {
+        val bundled = raw(context, R.raw.ascend_alarm)
+        val list = mutableListOf<Uri>()
+        val chosen = config.soundUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        if (chosen != null) {
+            list += chosen
+        } else if (config.rotateSounds) {
+            val pool = listOf(bundled) + systemAlarmTones(context).take(MAX_ROTATION - 1)
+            list += pool[Math.floorMod(epochDay / 7, pool.size.toLong()).toInt()]
+        }
+        list += bundled
+        runCatching { RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM) }.getOrNull()?.let { list += it }
+        return list.distinct()
+    }
+
+    fun gentle(context: Context): List<Uri> = listOf(raw(context, R.raw.ascend_gentle), raw(context, R.raw.ascend_alarm))
+
+    private fun systemAlarmTones(context: Context): List<Uri> = runCatching {
+        val manager = RingtoneManager(context)
+        manager.setType(RingtoneManager.TYPE_ALARM)
+        val cursor = manager.cursor
+        val out = mutableListOf<Uri>()
+        while (cursor.moveToNext() && out.size < MAX_ROTATION) out += manager.getRingtoneUri(cursor.position)
+        out
+    }.getOrDefault(emptyList())
+
+    private const val MAX_ROTATION = 6
+}
