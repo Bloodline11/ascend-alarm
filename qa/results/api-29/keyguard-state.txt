@@ -1,8 +1,8 @@
     mKeyguardOccluded=true mKeyguardOccludedChanged=false mPendingKeyguardOccluded=true
-    mAllowLockscreenWhenOnDisplays=false mLockScreenTimeout=1800000 mLockScreenTimerActive=false
+    mAllowLockscreenWhenOnDisplays=false mLockScreenTimeout=2147483647 mLockScreenTimerActive=false
     KeyguardServiceDelegate
       deviceHasKeyguard=true
       KeyguardStateMonitor
     mKeyguardDrawComplete=true mWindowManagerDrawComplete=true
     mShowingDream=false mDreamingLockscreen=false mDreamingSleepToken=null
-    mStatusBar=Window{5df8623 u0 StatusBar} isStatusBarKeyguard=false
+    mStatusBar=Window{fff19d1 u0 StatusBar} isStatusBarKeyguard=false
