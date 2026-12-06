@@ -114,15 +114,16 @@ fun RingRoute(vm: RingViewModel, onClose: () -> Unit, onMorningDone: () -> Unit)
         }
     }
     when {
-        morning != null && showCheck -> SolvedScreen()
-        morning != null -> MorningRoute(vm, morning, onMorningDone)
-        s == null -> LaunchedEffect(Unit) { onClose() }
-        s.phase == RingPhase.SNOOZED -> LaunchedEffect(s.phase) { onClose() }
-        s.phase == RingPhase.WAKE_CHECK_ACTIVE -> WakeCheckScreen(
+        // A live Wake-Up Check always wins, even over the Morning screen left open from earlier.
+        s != null && s.phase == RingPhase.WAKE_CHECK_ACTIVE -> WakeCheckScreen(
             secondsLeft = ((vm.wakeCheckDeadline(s) - now) / 1000).toInt().coerceAtLeast(0),
             totalSeconds = vm.wakeCheckSeconds(),
             onUp = vm::passWakeCheck,
         )
+        morning != null && showCheck -> SolvedScreen()
+        morning != null -> MorningRoute(vm, morning, onMorningDone)
+        s == null -> LaunchedEffect(Unit) { onClose() }
+        s.phase == RingPhase.SNOOZED -> LaunchedEffect(s.phase) { onClose() }
         s.phase == RingPhase.WAKE_CHECK_PENDING -> PendingScreen(s, onClose)
         else -> RingingRoute(vm, s, now)
     }

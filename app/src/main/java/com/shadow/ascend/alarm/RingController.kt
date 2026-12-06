@@ -2,6 +2,7 @@ package com.shadow.ascend.alarm
 
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.shadow.ascend.container
 import com.shadow.ascend.data.RingPhase
@@ -38,7 +39,34 @@ object RingController {
 
     fun startPreAlarm(context: Context) = start(context, RingService.ACTION_PRE)
 
+    private var handoffLock: PowerManager.WakeLock? = null
+
+    /**
+     * AlarmManager only keeps the CPU awake until the receiver's onReceive returns, but the
+     * service's onCreate/onStartCommand run later. Without this lock the phone can fall back
+     * asleep in between and the alarm never starts. Released once the service holds its own lock.
+     */
+    @Synchronized
+    fun holdHandoffWakeLock(context: Context) {
+        val lock = handoffLock ?: context.applicationContext.getSystemService(PowerManager::class.java)
+            ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Ascend:handoff")
+            ?.apply { setReferenceCounted(false) }
+            ?: return
+        handoffLock = lock
+        lock.acquire(HANDOFF_WAKE_LOCK_MS)
+    }
+
+    @Synchronized
+    fun releaseHandoffWakeLock() {
+        handoffLock?.let { if (it.isHeld) it.release() }
+    }
+
+    val isHandoffWakeLockHeld: Boolean @Synchronized get() = handoffLock?.isHeld == true
+
+    private const val HANDOFF_WAKE_LOCK_MS = 60_000L
+
     private fun start(context: Context, action: String) {
+        holdHandoffWakeLock(context)
         try {
             ContextCompat.startForegroundService(context, Intent(context, RingService::class.java).setAction(action))
         } catch (e: Exception) {

@@ -67,6 +67,7 @@
 
         <activity
             android:name=".ui.ring.RingActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
             android:directBootAware="true"
             android:excludeFromRecents="true"
             android:exported="false"

@@ -33,7 +33,12 @@ class AlarmScheduler(
     @Synchronized
     fun scheduleNext(reason: String, now: ZonedDateTime = ZonedDateTime.now()): AlarmSlot? {
         val s = settings.current
-        val slot = RisePlanner.nextAlarm(now, s.plan, s.overrides, state.progress.value, state.handledDays())
+        // No Rise Plan saved yet (first run, or after "Reset everything"): never ring a default plan.
+        val slot = if (!s.onboarded) {
+            null
+        } else {
+            RisePlanner.nextAlarm(now, s.plan, s.overrides, state.progress.value, state.handledDays())
+        }
         if (slot == null) {
             listOf(AlarmKind.MAIN, AlarmKind.PRE, AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2).forEach(::cancel)
             if (state.armed.value != null) state.log("armed", "No alarm scheduled ($reason)")
@@ -89,6 +94,16 @@ class AlarmScheduler(
         }
     }
 
+    /**
+     * While ringing, a hidden exact alarm sits [RESCUE_AFTER_MS] ahead and every heartbeat pushes it
+     * back. If the process is killed and the system does not restart the sticky service, it fires,
+     * reconcile() sees the stale heartbeat and the alarm rings again. The phone is awake while
+     * ringing, so the while-idle rate limit does not apply.
+     */
+    fun armRescue(epochDay: Long, nowMs: Long = System.currentTimeMillis()) {
+        armExact(AlarmKind.RESCUE, nowMs + RESCUE_AFTER_MS, epochDay)
+    }
+
     private fun armExact(kind: AlarmKind, atMs: Long, epochDay: Long, lead: Int = 0) {
         val operation = operation(kind, epochDay, lead)
         try {
@@ -120,6 +135,10 @@ class AlarmScheduler(
     fun systemNextAlarmClockMs(): Long? = alarmManager.nextAlarmClock?.triggerTime
 
     private fun baseIntent() = Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_FIRE)
+
+    companion object {
+        const val RESCUE_AFTER_MS = 120_000L
+    }
 
     private fun operation(kind: AlarmKind, epochDay: Long, lead: Int): PendingIntent = PendingIntent.getBroadcast(
         context,

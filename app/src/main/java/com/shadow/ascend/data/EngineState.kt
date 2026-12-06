@@ -11,6 +11,9 @@ enum class AlarmKind(val requestCode: Int) {
     TEST(104),
     BEDTIME_1(105),
     BEDTIME_2(106),
+
+    /** Armed ~2 min ahead and pushed back by every ringing heartbeat: fires only if the ring was killed. */
+    RESCUE(107),
 }
 
 @Serializable
@@ -48,6 +51,8 @@ data class RingSession(
     val missionIndex: Int = 0,
     val heartbeatAtMs: Long = 0,
     val checklistDone: Int = 0,
+    /** The ring was killed at some point this morning (resumed afterwards). Makes it a fail. */
+    val killed: Boolean = false,
 )
 
 /** What scheduleNext() last armed, used for missed-alarm detection and self-heal. */

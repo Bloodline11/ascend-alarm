@@ -59,6 +59,15 @@ object Notifications {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
+    /**
+     * Swipe-away re-post goes through a broadcast, not getForegroundService: a delete intent that
+     * starts a service the system then refuses to promote would crash with "did not call startForeground".
+     */
+    private fun repost(context: Context, code: Int): PendingIntent = PendingIntent.getBroadcast(
+        context, code, Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_REPOST),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
     /** No dismiss or snooze actions: the only way out is the mission. Swiping it away re-posts it. */
     fun ring(context: Context, fellBackAsleep: Boolean): Notification {
         val screen = ringScreen(context)
@@ -73,7 +82,7 @@ object Notifications {
             .setAutoCancel(false)
             .setFullScreenIntent(screen, true)
             .setContentIntent(screen)
-            .setDeleteIntent(serviceAction(context, RingService.ACTION_REPOST, 2))
+            .setDeleteIntent(repost(context, 2))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
@@ -92,8 +101,9 @@ object Notifications {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setContentIntent(awake)
+            .setFullScreenIntent(ringScreen(context), true)
             .addAction(0, "I'm awake", awake)
-            .setDeleteIntent(serviceAction(context, RingService.ACTION_REPOST, 4))
+            .setDeleteIntent(repost(context, 4))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }

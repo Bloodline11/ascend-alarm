@@ -144,7 +144,7 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
         val now = System.currentTimeMillis()
         val plan = c.settings.current.plan
         val before = c.state.progress.value
-        val outcome = OutcomeClassifier.classify(s.snoozesUsed, s.wakeCheckMissed)
+        val outcome = OutcomeClassifier.classify(s.snoozesUsed, s.wakeCheckMissed, killed = s.killed)
         val dismissed = s.dismissedAtMs ?: now
         val easy = OutcomeClassifier.isEasy(outcome, s.firstRingAtMs, dismissed)
         val after = if (s.isTest) before else PacingEngine.apply(before, plan, LocalDate.ofEpochDay(s.epochDay), outcome, easy, s.kind)

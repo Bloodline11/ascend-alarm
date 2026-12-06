@@ -52,13 +52,22 @@ class RingService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // A start that arrives after shutdown() but before onDestroy() reuses this instance.
+        RingController.service = this
         refresh(intent?.action)
         return START_STICKY
     }
 
-    fun requestRefresh() {
-        if (Looper.myLooper() == Looper.getMainLooper()) refresh(null) else handler.post { refresh(null) }
+    fun requestRefresh(repost: Boolean = false) {
+        val action = if (repost) ACTION_REPOST else null
+        if (Looper.myLooper() == Looper.getMainLooper()) refresh(action) else handler.post { refresh(action) }
     }
+
+    /** The foreground type actually in use (API 29+), for diagnostics and tests. */
+    val activeForegroundType: Int
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) foregroundServiceType else 0
+
+    val isPlayingAlarm: Boolean get() = mode == Mode.RING && player.isPlaying
 
     /** Decide what to do from the persisted session, always entering the foreground first. */
     fun refresh(action: String?) {
@@ -153,6 +162,7 @@ class RingService : Service() {
         val deadline = session.phaseStartedAtMs + cfg.wakeCheckResponseSeconds.coerceIn(30, 180) * 1000L
         handler.postDelayed({ c.wakeFlow.missWakeCheck() }, (deadline - System.currentTimeMillis()).coerceAtLeast(1_000L))
         handler.post(heartbeat)
+        launchRingScreen()
     }
 
     private fun enterPre() {
@@ -221,6 +231,7 @@ class RingService : Service() {
             setReferenceCounted(false)
             acquire(WAKE_LOCK_MS)
         }
+        RingController.releaseHandoffWakeLock()
     }
 
     private fun stopOutputs() {
@@ -235,12 +246,19 @@ class RingService : Service() {
         modeKey = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
+        RingController.releaseHandoffWakeLock()
+        // Unregister before stopSelf(): a ring that starts before onDestroy runs must start a
+        // fresh service instead of refreshing this one, which is about to be destroyed.
+        if (RingController.service === this) RingController.service = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
 
     override fun onDestroy() {
-        stopOutputs()
+        // After shutdown() the outputs are already stopped. Stopping again would cancel the
+        // vibration of a newer instance (Vibrator.cancel is per app, not per service).
+        if (mode != Mode.NONE) stopOutputs()
+        handler.removeCallbacksAndMessages(null)
         wakeLock?.let { if (it.isHeld) it.release() }
         if (RingController.service === this) RingController.service = null
         super.onDestroy()

@@ -92,14 +92,31 @@ interface EventDao {
     suspend fun deleteOlderThan(beforeMs: Long)
 }
 
-@Database(entities = [WakeRecordEntity::class, EventEntity::class], version = 1, exportSchema = false)
+@Database(entities = [WakeRecordEntity::class, EventEntity::class], version = AscendDatabase.VERSION, exportSchema = true)
 abstract class AscendDatabase : RoomDatabase() {
     abstract fun wakeRecords(): WakeRecordDao
     abstract fun events(): EventDao
 
     companion object {
-        /** Credential-protected storage: only open after the user has unlocked. */
+        const val VERSION = 1
+        const val NAME = "ascend.db"
+
+        /**
+         * Credential-protected storage: only open after the user has unlocked.
+         *
+         * Migration policy: the schema is exported to app/schemas and every version bump must ship
+         * a Migration (or AutoMigration) tested by the instrumented RoomSchemaTest; there is no
+         * destructive fallback on upgrade, so history is never silently wiped. Only a downgrade
+         * (installing an older build by hand) drops the history tables. The alarm itself never
+         * depends on Room: plan, progress and the recent ledger live in device-protected prefs.
+         */
         fun create(context: Context): AscendDatabase =
-            Room.databaseBuilder(context, AscendDatabase::class.java, "ascend.db").build()
+            Room.databaseBuilder(context, AscendDatabase::class.java, NAME)
+                .addMigrations(*MIGRATIONS)
+                .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
+                .build()
+
+        /** Add each new Migration here when VERSION goes up. */
+        val MIGRATIONS: Array<androidx.room.migration.Migration> = emptyArray()
     }
 }

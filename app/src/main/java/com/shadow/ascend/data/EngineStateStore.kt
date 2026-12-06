@@ -116,6 +116,17 @@ class EngineStateStore(context: Context) {
             prefs.edit().putString(K_BACKUP, value).commit()
         }
 
+    /** Wipes all engine state. Used by tests only; the app never calls it. */
+    @androidx.annotation.VisibleForTesting
+    @Synchronized
+    fun clearAllForTest() {
+        prefs.edit().clear().commit()
+        progressState.value = ProgressState()
+        sessionState.value = null
+        armedState.value = null
+        ledgerState.value = emptyList()
+    }
+
     private fun <T> read(key: String, serializer: KSerializer<T>): T? =
         prefs.getString(key, null)?.let { runCatching { AscendJson.decodeFromString(serializer, it) }.getOrNull() }
 
