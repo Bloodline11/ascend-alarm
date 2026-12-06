@@ -1,0 +1,29 @@
+name: discover
+on: [push]
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          g() { echo "$1: $(curl -s https://dl.google.com/dl/android/maven2/$2/maven-metadata.xml | grep -oE '<version>[^<]+' | sed 's/<version>//' | grep -vE 'alpha|beta|rc|dev' | tail -4 | tr '\n' ' ')"; }
+          m() { echo "$1: $(curl -s https://repo1.maven.org/maven2/$2/maven-metadata.xml | grep -oE '<version>[^<]+' | sed 's/<version>//' | grep -vE 'alpha|beta|RC|Beta|dev|M[0-9]' | tail -4 | tr '\n' ' ')"; }
+          g AGP com/android/tools/build/gradle
+          g composeBom androidx/compose/compose-bom
+          g room androidx/room/room-runtime
+          g camerax androidx/camera/camera-core
+          g mlkitBarcode com/google/mlkit/barcode-scanning
+          g work androidx/work/work-runtime-ktx
+          g navCompose androidx/navigation/navigation-compose
+          g lifecycle androidx/lifecycle/lifecycle-runtime-compose
+          g activityCompose androidx/activity/activity-compose
+          g coreKtx androidx/core/core-ktx
+          g datastore androidx/datastore/datastore-preferences
+          g material3 androidx/compose/material3/material3
+          g iconsExt androidx/compose/material/material-icons-extended
+          m kotlin org/jetbrains/kotlin/kotlin-gradle-plugin
+          m ksp com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin
+          m coroutines org/jetbrains/kotlinx/kotlinx-coroutines-core
+          m junit junit/junit
+          m desugar com/android/tools/desugar_jdk_libs
+          echo "gradle: $(curl -s https://services.gradle.org/versions/current | grep -oE '"version" : "[^"]+')"
+          echo "java: $(java -version 2>&1 | head -1)"; ls /usr/lib/jvm
