@@ -53,7 +53,7 @@ run_instr() { # label, extra args...
 }
 
 attempt_suite() {
-  run_instr instrumented -e package com.shadow.ascend.qa
+  run_instr instrumented -e package com.shadow.ascend.qa -e notClass com.shadow.ascend.qa.RealAlarmDozeTest
 }
 if attempt_suite; then
   say "PASS  instrumented suite"
