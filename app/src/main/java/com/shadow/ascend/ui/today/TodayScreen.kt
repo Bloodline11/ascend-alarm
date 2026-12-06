@@ -172,7 +172,6 @@ private fun Hero(state: TodayState, onClick: () -> Unit, use24h: Boolean) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = AscendSpace.xl)
-            .clip(AscendShape.rM)
             .clickable(onClickLabel = "Open alarm details", onClick = onClick),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

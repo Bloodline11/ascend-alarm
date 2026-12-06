@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.shadow.ascend.domain.Pace
 import com.shadow.ascend.domain.PlanConfig
 import com.shadow.ascend.domain.ProgressState
+import com.shadow.ascend.domain.TimeFormat
 import com.shadow.ascend.domain.mission.MissionSpec
 import com.shadow.ascend.domain.mission.MissionType
 import com.shadow.ascend.ui.BottomBar
@@ -53,7 +54,7 @@ import com.shadow.ascend.ui.today.TodayScreen
 /** Theme + optional font scale + reduced motion (static frames for screenshots). */
 @Composable
 fun PreviewFrame(fontScale: Float = 1f, staticMotion: Boolean = true, content: @Composable () -> Unit) {
-    AscendTheme {
+    AscendTheme(timeFormat = TimeFormat.H24) {
         val d = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(d.density, fontScale),
@@ -142,8 +143,11 @@ object Screens {
         TypingLayout("Discipline today buys freedom tomorrow", "discipline todya", onInput = {}, autoFocus = false)
     }
 
-    @Composable fun scan() = MissionPreviewFrame(index = 1, done = 0, items = 1) {
+    @Composable fun scan() = DawnBackground(0.7f, dim = 0.55f) {
         ScanView("Scan Kettle", "Walk to it and hold the code in the frame.", FrameState.IDLE, {}, {}, preview = false)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 24.dp)) {
+            MissionFrame(index = 1, total = 2, itemsDone = 0, itemsTotal = 1, idleFraction = 0.62f) { }
+        }
     }
 
     @Composable fun steps() = MissionPreviewFrame(done = 0, items = 1) {

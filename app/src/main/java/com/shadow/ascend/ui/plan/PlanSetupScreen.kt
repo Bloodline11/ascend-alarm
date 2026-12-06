@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -136,7 +137,7 @@ fun PlanSetupScreen(state: PlanSetupState, actions: PlanSetupActions, modifier: 
                     actions.toggleCustom()
                 },
                 color = if (d.pace == Pace.CUSTOM) AscendColors.textPrimary else AscendColors.textSecondary,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 4.dp).offset(x = (-12).dp),
             )
             AnimatedVisibility(state.showCustom && d.pace == Pace.CUSTOM) {
                 ListGroup(

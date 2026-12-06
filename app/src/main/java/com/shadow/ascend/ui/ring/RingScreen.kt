@@ -176,32 +176,65 @@ private fun RingingRoute(vm: RingViewModel, s: RingSession, now: Long) {
             }
             val c = chain ?: return@Column
             val spec = c.current ?: return@Column
-            val index = c.index
-            MissionFrame(
-                index = index,
-                total = c.missions.size,
-                itemsDone = items.first,
-                itemsTotal = items.second,
-                idleFraction = idle,
-                trailing = if (MissionFallbackPolicy.escapeHatchAvailable(spec, vm.missionStartedAt, now)) {
-                    { TextAction("Use maths instead", { vm.onMissionFailed(index, "Switched to maths") }, color = AscendColors.textSecondary) }
-                } else {
-                    null
-                },
-            ) {
-                vm.notice?.let { Text(it, style = AscendType.label, color = AscendColors.warn, modifier = Modifier.padding(top = AscendSpace.m)) }
-                key(s.id, s.ringSeq, index, spec) {
-                    MissionView(
-                        spec = spec,
-                        registeredCode = vm.registeredCode,
-                        codeLabel = vm.codeLabel,
-                        onComplete = { vm.onMissionDone(index) },
-                        onFailed = { reason -> vm.onMissionFailed(index, reason) },
-                        onInteraction = { vm.interaction() },
-                        progress = ItemProgress { d, total -> items = d to total },
-                    )
-                }
+            if (spec.type == com.shadow.ascend.domain.mission.MissionType.QR) return@Column
+            MissionChainFrame(vm, s, c, spec, items, idle, now) { d, total -> items = d to total }
+        }
+        // The scan mission is full bleed: camera under, frame header on top.
+        val c = chain
+        val spec = c?.current
+        if (c != null && spec != null && spec.type == com.shadow.ascend.domain.mission.MissionType.QR && !vm.snoozing) {
+            key(s.id, s.ringSeq, c.index, spec) {
+                MissionView(
+                    spec = spec,
+                    registeredCode = vm.registeredCode,
+                    codeLabel = vm.codeLabel,
+                    onComplete = { vm.onMissionDone(c.index) },
+                    onFailed = { reason -> vm.onMissionFailed(c.index, reason) },
+                    onInteraction = { vm.interaction() },
+                )
             }
+            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = AscendSpace.xl)) {
+                MissionFrame(index = c.index, total = c.missions.size, itemsDone = 0, itemsTotal = 1, idleFraction = idle) { }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MissionChainFrame(
+    vm: RingViewModel,
+    s: RingSession,
+    c: com.shadow.ascend.domain.mission.MissionChainState,
+    spec: MissionSpec,
+    items: Pair<Int, Int>,
+    idle: Float,
+    now: Long,
+    onItems: (Int, Int) -> Unit,
+) {
+    val index = c.index
+    MissionFrame(
+        index = index,
+        total = c.missions.size,
+        itemsDone = items.first,
+        itemsTotal = items.second,
+        idleFraction = idle,
+        trailing = if (MissionFallbackPolicy.escapeHatchAvailable(spec, vm.missionStartedAt, now)) {
+            { TextAction("Use maths instead", { vm.onMissionFailed(index, "Switched to maths") }, color = AscendColors.textSecondary) }
+        } else {
+            null
+        },
+    ) {
+        vm.notice?.let { Text(it, style = AscendType.label, color = AscendColors.warn, modifier = Modifier.padding(top = AscendSpace.m)) }
+        key(s.id, s.ringSeq, index, spec) {
+            MissionView(
+                spec = spec,
+                registeredCode = vm.registeredCode,
+                codeLabel = vm.codeLabel,
+                onComplete = { vm.onMissionDone(index) },
+                onFailed = { reason -> vm.onMissionFailed(index, reason) },
+                onInteraction = { vm.interaction() },
+                progress = ItemProgress { d, total -> onItems(d, total) },
+            )
         }
     }
 }
