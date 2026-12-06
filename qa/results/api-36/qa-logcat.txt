@@ -1,0 +1,31 @@
+--------- beginning of main
+12-06 13:40:56.162  2558  2982 I AscendQA: $ dumpsys battery unplug -> 
+12-06 13:40:56.295  2558  2982 I AscendQA: $ dumpsys deviceidle enable deep -> 
+12-06 13:40:56.400  2558  2982 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 13:40:56.400  2558  2982 I AscendQA: force-idle: Unable to go deep idle; stopped at INACTIVE
+12-06 13:40:56.429  2558  2982 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 13:40:56.445  2558  2982 I AscendQA: $ dumpsys deviceidle unforce -> Light state: ACTIVE, deep state: ACTIVE
+12-06 13:40:56.445  2558  2982 I AscendQA: mForceModeManagerQuickDozeRequest: false
+12-06 13:40:56.445  2558  2982 I AscendQA: mForceModeManagerOffBodyState: false
+12-06 13:40:56.491  2558  2982 I AscendQA: $ dumpsys battery reset -> 
+12-06 13:41:09.621  2558  2982 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 13:41:10.503  2558  2982 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
+12-06 13:41:45.575  2558  2982 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:41:45.727  2558  2982 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:41:46.078  2558  2982 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:41:46.419  2558  2982 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:41:51.984  4524  4570 I AscendQA: $ dumpsys battery unplug -> 
+12-06 13:41:52.057  4524  4570 I AscendQA: $ dumpsys deviceidle enable deep -> 
+12-06 13:41:52.133  4524  4570 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 13:41:52.133  4524  4570 I AscendQA: force-idle: Unable to go deep idle; stopped at INACTIVE
+12-06 13:41:52.145  4524  4570 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 13:41:52.189  4524  4570 I AscendQA: $ dumpsys deviceidle unforce -> Light state: ACTIVE, deep state: ACTIVE
+12-06 13:41:52.189  4524  4570 I AscendQA: mForceModeManagerQuickDozeRequest: false
+12-06 13:41:52.189  4524  4570 I AscendQA: mForceModeManagerOffBodyState: false
+12-06 13:41:52.210  4524  4570 I AscendQA: $ dumpsys battery reset -> 
+12-06 13:41:58.990  4524  4570 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 13:41:59.892  4524  4570 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
+12-06 13:42:31.676  4524  4570 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:42:31.772  4524  4570 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:42:32.054  4524  4570 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 13:42:32.323  4524  4570 I AscendQA: $ settings put global auto_time_zone 0 -> 
