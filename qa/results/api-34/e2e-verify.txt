@@ -10,44 +10,14 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.e2e.E2eVerify
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=1
-INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: UI element not found: BySelector [PKG='\Qcom.shadow.ascend\E', TEXT='\Q4\E', CLICKABLE='true']. session=RINGING seq=1 service=true interactive=true keyguard=true sdk=34
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.find(Qa.kt:185)
-	at com.shadow.ascend.qa.Qa.find$default(Qa.kt:183)
-	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:195)
-	at com.shadow.ascend.qa.Qa.startAndSolveMission(Qa.kt:205)
-	at com.shadow.ascend.qa.Qa.startAndSolveMission$default(Qa.kt:203)
-	at com.shadow.ascend.e2e.E2eVerify.morningSurvivesProcessDeathAndCanBeFinished(E2eVerify.kt:31)
-
-INSTRUMENTATION_STATUS: stream=
-Error in morningSurvivesProcessDeathAndCanBeFinished(com.shadow.ascend.e2e.E2eVerify):
-java.lang.AssertionError: UI element not found: BySelector [PKG='\Qcom.shadow.ascend\E', TEXT='\Q4\E', CLICKABLE='true']. session=RINGING seq=1 service=true interactive=true keyguard=true sdk=34
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.find(Qa.kt:185)
-	at com.shadow.ascend.qa.Qa.find$default(Qa.kt:183)
-	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:195)
-	at com.shadow.ascend.qa.Qa.startAndSolveMission(Qa.kt:205)
-	at com.shadow.ascend.qa.Qa.startAndSolveMission$default(Qa.kt:203)
-	at com.shadow.ascend.e2e.E2eVerify.morningSurvivesProcessDeathAndCanBeFinished(E2eVerify.kt:31)
-
+INSTRUMENTATION_STATUS: stream=.
 INSTRUMENTATION_STATUS: test=morningSurvivesProcessDeathAndCanBeFinished
-INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 13.451
-There was 1 failure:
-1) morningSurvivesProcessDeathAndCanBeFinished(com.shadow.ascend.e2e.E2eVerify)
-java.lang.AssertionError: UI element not found: BySelector [PKG='\Qcom.shadow.ascend\E', TEXT='\Q4\E', CLICKABLE='true']. session=RINGING seq=1 service=true interactive=true keyguard=true sdk=34
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.find(Qa.kt:185)
-	at com.shadow.ascend.qa.Qa.find$default(Qa.kt:183)
-	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:195)
-	at com.shadow.ascend.qa.Qa.startAndSolveMission(Qa.kt:205)
-	at com.shadow.ascend.qa.Qa.startAndSolveMission$default(Qa.kt:203)
-	at com.shadow.ascend.e2e.E2eVerify.morningSurvivesProcessDeathAndCanBeFinished(E2eVerify.kt:31)
+Time: 4.887
 
-FAILURES!!!
-Tests run: 1,  Failures: 1
+OK (1 test)
 
 
 INSTRUMENTATION_CODE: -1

@@ -1,35 +1,40 @@
 [29] INFO  default USE_FULL_SCREEN_INTENT appop: 
 [29] INFO  default exact alarm: 
 [29] INFO  lock:  pin set
-FAILURES!!!
-Tests run: 16,  Failures: 4
-[29] RETRY instrumented suite (attempt 1 failed; see instrumented-attempt1.txt)
-FAILURES!!!
-Tests run: 16,  Failures: 4
-[29] FAIL  instrumented suite
+OK (16 tests)
+[29] PASS  instrumented suite
 OK (1 test)
-[29] INFO  e2e alarm at 00:00:00 UTC; instrumentation finished (app force-stopped, alarms dropped)
-Unable to go deep idle; stopped at INACTIVE
-[29] FAIL  deep Doze before the alarm
-[29] FAIL  process not running before the alarm
-[29] INFO  waiting up to -1796564432s for the real alarm
-[29] FAIL  real alarm: ring service foreground (Doze, locked, cold process)
-[29] INFO  service seen 1796564492s after the scheduled time
-[29] FAIL  real alarm: alarm-stream audio playing
-[29] FAIL  real alarm: screen turned on
-[29] FAIL  real alarm: ring screen has focus over the lock screen
-[29] INFO  killing pid 7408 with SIGKILL
-kill: unknown pid '7408'
-[29] FAIL  process actually died
+[29] INFO  e2e alarm saved for 14:05:00 UTC (not armed); app force-stopped by am instrument
+Now forced in to deep idle mode
+[29] PASS  deep Doze, screen off
+Broadcast completed: result=0
+[29] PASS  boot-style cold start armed an alarm clock
+[29] PASS  still in deep Doze after arming
+[29] PASS  process not running before the alarm (cold start at ring time)
+[29] INFO  waiting up to 284s for the real alarm
+[29] PASS  real alarm: ring service foreground (Doze, locked, cold process)
+[29] INFO  service seen 0s after the scheduled time
+[29] PASS  real alarm: alarm-stream audio playing
+[29] PASS  real alarm: screen turned on
+[29] PASS  real alarm: ring screen has focus over the lock screen
+[29] INFO  killing pid 8008 with SIGKILL
+kill: unknown pid '8008'
+[29] INFO  run-as kill refused on this API; killing as root
+[29] PASS  process actually died
 [29] PASS  after kill -9: ring service back in the foreground
+[29] INFO  ring back 0s after the kill
 [29] PASS  after kill -9: alarm audio back
 [29] PASS  after kill -9: ring screen back
-FAILURES!!!
-Tests run: 1,  Failures: 1
-[29] FAIL  e2e verify
+OK (1 test)
+[29] PASS  cold start keeps the morning; mission finishes it
 api29_01_ringing_lockscreen.png
 api29_02_mission.png
+api29_03_morning.png
+api29_04_wake_check.png
+api29_05_rering_after_missed_check.png
+api29_06_ringing_after_snooze.png
+api29_10_real_alarm_from_doze.png
 api29_20_e2e_real_alarm_doze_locked.png
 api29_21_cold_start_ring.png
 api29_22_after_kill9.png
-[29] RESULT RED
+[29] RESULT GREEN

@@ -1,8 +1,8 @@
-    mKeyguardOccluded=false mKeyguardOccludedChanged=false mPendingKeyguardOccluded=false
-    mAllowLockscreenWhenOnDisplays=false mLockScreenTimeout=2147483647 mLockScreenTimerActive=false
+    mKeyguardOccluded=true mKeyguardOccludedChanged=false mPendingKeyguardOccluded=true
+    mAllowLockscreenWhenOnDisplays=false mLockScreenTimeout=1800000 mLockScreenTimerActive=false
     KeyguardServiceDelegate
       deviceHasKeyguard=true
       KeyguardStateMonitor
-    mKeyguardDrawComplete=false mWindowManagerDrawComplete=false
-    mShowingDream=false mDreamingLockscreen=true
+    mKeyguardDrawComplete=true mWindowManagerDrawComplete=true
+    mShowingDream=false mDreamingLockscreen=false
     isKeyguardShowing=true

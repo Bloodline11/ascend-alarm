@@ -1,33 +1,37 @@
 [34] INFO  default USE_FULL_SCREEN_INTENT appop: Uid mode: USE_FULL_SCREEN_INTENT: allow
 [34] INFO  default exact alarm: No operations.
 [34] INFO  lock: false pin set
-FAILURES!!!
-Tests run: 16,  Failures: 4
-[34] RETRY instrumented suite (attempt 1 failed; see instrumented-attempt1.txt)
-FAILURES!!!
-Tests run: 16,  Failures: 4
-[34] FAIL  instrumented suite
+OK (16 tests)
+[34] PASS  instrumented suite
 OK (1 test)
-[34] INFO  e2e alarm at 00:00:00 UTC; instrumentation finished (app force-stopped, alarms dropped)
-Unable to go deep idle; stopped at INACTIVE
-[34] FAIL  deep Doze before the alarm
-[34] FAIL  process not running before the alarm
-[34] INFO  waiting up to -1796564515s for the real alarm
-[34] FAIL  real alarm: ring service foreground (Doze, locked, cold process)
-[34] INFO  service seen 1796564575s after the scheduled time
-[34] FAIL  real alarm: alarm-stream audio playing
+[34] INFO  e2e alarm saved for 14:05:00 UTC (not armed); app force-stopped by am instrument
+Now forced in to deep idle mode
+[34] PASS  deep Doze, screen off
+Broadcast completed: result=0
+[34] PASS  boot-style cold start armed an alarm clock
+[34] PASS  still in deep Doze after arming
+[34] PASS  process not running before the alarm (cold start at ring time)
+[34] INFO  waiting up to 283s for the real alarm
+[34] PASS  real alarm: ring service foreground (Doze, locked, cold process)
+[34] INFO  service seen 1s after the scheduled time
+[34] PASS  real alarm: alarm-stream audio playing
 [34] FAIL  real alarm: screen turned on
-[34] FAIL  real alarm: ring screen has focus over the lock screen
-[34] INFO  killing pid 7076 with SIGKILL
+[34] PASS  real alarm: ring screen has focus over the lock screen
+[34] INFO  killing pid 7997 with SIGKILL
 [34] PASS  process actually died
 [34] PASS  after kill -9: ring service back in the foreground
+[34] INFO  ring back 0s after the kill
 [34] PASS  after kill -9: alarm audio back
 [34] PASS  after kill -9: ring screen back
-FAILURES!!!
-Tests run: 1,  Failures: 1
-[34] FAIL  e2e verify
+OK (1 test)
+[34] PASS  cold start keeps the morning; mission finishes it
 api34_01_ringing_lockscreen.png
 api34_02_mission.png
+api34_03_morning.png
+api34_04_wake_check.png
+api34_05_rering_after_missed_check.png
+api34_06_ringing_after_snooze.png
+api34_10_real_alarm_from_doze.png
 api34_20_e2e_real_alarm_doze_locked.png
 api34_21_cold_start_ring.png
 api34_22_after_kill9.png
