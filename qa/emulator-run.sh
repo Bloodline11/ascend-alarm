@@ -46,7 +46,8 @@ sh_ rm -rf /data/local/tmp/qa; sh_ mkdir -p /data/local/tmp/qa
 
 run_instr() { # label, extra args...
   local label="$1"; shift
-  adb shell am instrument -w -r "$@" $RUNNER 2>&1 | tr -d '\r' > "$OUT/$label.txt"
+  timeout 1200 adb shell am instrument -w -r "$@" $RUNNER 2>&1 | tr -d '\r' > "$OUT/$label.txt"
+  grep -E "^[0-9]+\) |Error:|Exception|expected:" "$OUT/$label.txt" | head -12 | cut -c1-240
   grep -E "^OK \(|^FAILURES|^Tests run|INSTRUMENTATION_FAILED|Process crashed" "$OUT/$label.txt" | tee -a "$SUMMARY"
   grep -q "^OK (" "$OUT/$label.txt"
 }
