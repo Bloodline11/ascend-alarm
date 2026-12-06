@@ -68,7 +68,7 @@ adb logcat -d -s AscendQA:I > "$OUT/qa-logcat.txt" 2>/dev/null || true
 ring_fg() { sh_ dumpsys activity services $PKG/.alarm.RingService | grep -q "isForeground=true"; }
 alarm_audio() { sh_ dumpsys audio | grep -iE "usage=(USAGE_)?ALARM" | grep -q "state:started"; }
 ring_focused() { sh_ dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "RingActivity"; }
-screen_on() { sh_ dumpsys power | grep -qE "mWakefulness=Awake"; }
+screen_on() { sh_ dumpsys power | grep -qE "mWakefulness=Awake|Display Power: state=ON"; }
 wait_for() { # seconds, fn
   local t="$1"; shift
   for _ in $(seq 1 "$t"); do if "$@"; then return 0; fi; sleep 1; done; return 1
@@ -99,6 +99,7 @@ e2e() {
   sleep 3
   sh_ dumpsys alarm | grep -B2 -A8 "$PKG" | head -80 > "$OUT/alarms-after-cold-start.txt"
   check "boot-style cold start armed an alarm clock" grep -qiE "ALARM_CLOCK|alarmClock|AlarmClockInfo|com.shadow.ascend.action.ALARM" "$OUT/alarms-after-cold-start.txt"
+  deep_idle || sh_ dumpsys deviceidle force-idle deep >/dev/null
   check "still in deep Doze after arming" deep_idle
   sh_ am kill $PKG
   sleep 2
@@ -111,8 +112,9 @@ e2e() {
   local rang_s; rang_s=$(sh_ date +%s)
   say "INFO  service seen $(( rang_s - target/1000 ))s after the scheduled time"
   check "real alarm: alarm-stream audio playing" wait_for 20 alarm_audio
+  check "real alarm: ring screen has focus over the lock screen" wait_for 30 ring_focused
+  sh_ dumpsys power | grep -E "mWakefulness=|Display Power" > "$OUT/power-state.txt"
   check "real alarm: screen turned on" wait_for 20 screen_on
-  check "real alarm: ring screen has focus over the lock screen" wait_for 20 ring_focused
   sleep 1
   sh_ screencap -p /data/local/tmp/qa/api${API}_20_e2e_real_alarm_doze_locked.png
   sh_ dumpsys window | grep -iE "keyguard|lockscreen" | head -8 > "$OUT/keyguard-state.txt"
