@@ -44,6 +44,7 @@ class RealAlarmDozeTest {
             if (Qa.shell("dumpsys deviceidle get deep").trim() != "IDLE") {
                 Qa.sleepScreen()
                 Qa.shell("dumpsys deviceidle force-idle deep")
+                repeat(4) { if (Qa.shell("dumpsys deviceidle get deep").trim() != "IDLE") Qa.shell("dumpsys deviceidle step deep") }
                 Thread.sleep(1_500)
             }
         }

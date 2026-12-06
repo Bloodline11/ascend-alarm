@@ -116,6 +116,11 @@ class RingFlowTest {
         Qa.fire(AlarmKind.MAIN)
         Qa.assertRinging(expectLocked = true, label = "snooze")
         Qa.find(By.pkg(pkg).descStartsWith("Hold to snooze")).click(1600)
+        // If the hold did not register on a slow emulator, hold once more.
+        Thread.sleep(2_000)
+        if (Qa.phase() == RingPhase.RINGING && !Qa.device.hasObject(By.pkg(pkg).textStartsWith("Solve"))) {
+            Qa.device.findObject(By.pkg(pkg).descStartsWith("Hold to snooze"))?.click(1600)
+        }
         // Snooze mission: three easy sums.
         repeat(3) { Qa.solveOneMathProblem() }
         Qa.waitUntil(10_000, "snoozed") { Qa.phase() == RingPhase.SNOOZED }

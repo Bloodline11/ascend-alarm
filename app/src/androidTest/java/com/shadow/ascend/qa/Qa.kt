@@ -193,8 +193,10 @@ object Qa {
         val end = System.currentTimeMillis() + 15_000
         var text: String? = null
         while (text == null && System.currentTimeMillis() < end) {
-            text = device.findObject(By.pkg(pkg).text(problemPattern))?.text
-                ?: device.findObject(By.pkg(pkg).descStartsWith("Solve "))?.contentDescription?.removePrefix("Solve ")
+            text = try {
+                device.findObject(By.pkg(pkg).text(problemPattern))?.text
+                    ?: device.findObject(By.pkg(pkg).descStartsWith("Solve "))?.contentDescription?.removePrefix("Solve ")
+            } catch (e: androidx.test.uiautomator.StaleObjectException) { null }
             if (text == null) Thread.sleep(250)
         }
         if (text == null) fail("No maths problem on screen. ${diagnostics()}")
@@ -202,9 +204,15 @@ object Qa {
         log("solving '$text' = $answer")
         for (d in answer.toString()) {
             // The typed answer also shows digits; the keypad key is the lowest match on screen.
-            val key = device.findObjects(By.pkg(pkg).text(d.toString())).maxByOrNull { it.visibleBounds.centerY() }
-                ?: run { fail("Keypad key $d not found. ${diagnostics()}"); error("unreachable") }
-            key.click()
+            var clicked = false
+            repeat(3) {
+                if (!clicked) try {
+                    val key = device.findObjects(By.pkg(pkg).text(d.toString())).maxByOrNull { it.visibleBounds.centerY() }
+                        ?: run { fail("Keypad key $d not found. ${diagnostics()}"); error("unreachable") }
+                    key.click()
+                    clicked = true
+                } catch (e: androidx.test.uiautomator.StaleObjectException) { Thread.sleep(200) }
+            }
             Thread.sleep(150)
         }
         Thread.sleep(400)
