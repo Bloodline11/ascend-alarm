@@ -1,65 +1,77 @@
 --------- beginning of main
-12-06 13:58:44.107  2496  3043 I AscendQA: $ dumpsys battery unplug -> 
-12-06 13:58:44.235  2496  3043 I AscendQA: $ dumpsys deviceidle enable deep -> 
-12-06 13:58:44.248  2496  3043 I AscendQA: $ dumpsys deviceidle force-idle deep -> Now forced in to deep idle mode
-12-06 13:58:44.248  2496  3043 I AscendQA: force-idle: Now forced in to deep idle mode
-12-06 13:58:44.255  2496  3043 I AscendQA: $ dumpsys deviceidle get deep -> IDLE
-12-06 13:58:44.315  2496  3043 I AscendQA: $ dumpsys deviceidle get deep -> INACTIVE
-12-06 13:58:44.322  2496  3043 I AscendQA: $ dumpsys deviceidle unforce -> Light state: ACTIVE, deep state: ACTIVE
-12-06 13:58:44.322  2496  3043 I AscendQA: mForceModeManagerQuickDozeRequest: false
-12-06 13:58:44.322  2496  3043 I AscendQA: mForceModeManagerOffBodyState: false
-12-06 13:58:44.330  2496  3043 I AscendQA: $ dumpsys battery reset -> 
-12-06 13:58:54.576  2496  3043 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:58:55.666  2496  3043 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
-12-06 13:59:00.318  2496  3043 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:59:01.102  2496  3043 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_02_mission.png -> 
-12-06 13:59:05.791  2496  3043 I AscendQA: solving '11 + 45' = 56
-12-06 13:59:07.075  2496  3043 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:59:07.910  2496  3043 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_03_morning.png -> 
-12-06 13:59:10.007  2496  3043 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:59:10.735  2496  3043 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_04_wake_check.png -> 
-12-06 13:59:38.147  2496  3043 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:59:38.879  2496  3043 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_05_rering_after_missed_check.png -> 
-12-06 13:59:38.967  2496  3043 I AscendQA: solving '36 + 39' = 75
-12-06 13:59:47.326  2496  3043 I AscendQA: solving '13 + 30' = 43
-12-06 13:59:48.202  2496  3043 I AscendQA: solving '26 + 32' = 58
-12-06 13:59:49.013  2496  3043 I AscendQA: solving '30 + 38' = 68
-12-06 13:59:50.794  2496  3043 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:59:51.543  2496  3043 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_06_ringing_after_snooze.png -> 
-12-06 13:59:51.706  2496  3043 I AscendQA: solving '33 + 33' = 66
-12-06 13:59:52.793  2496  3043 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 13:59:53.064  2496  3043 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 13:59:53.330  2496  3043 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 13:59:53.595  2496  3043 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 13:59:55.028  5016  5031 I AscendQA: $ dumpsys battery unplug -> 
-12-06 13:59:55.106  5016  5031 I AscendQA: $ dumpsys deviceidle enable deep -> 
-12-06 13:59:55.120  5016  5031 I AscendQA: $ dumpsys deviceidle force-idle deep -> Now forced in to deep idle mode
-12-06 13:59:55.120  5016  5031 I AscendQA: force-idle: Now forced in to deep idle mode
-12-06 13:59:55.126  5016  5031 I AscendQA: $ dumpsys deviceidle get deep -> IDLE
-12-06 13:59:55.238  5016  5031 I AscendQA: $ dumpsys deviceidle get deep -> INACTIVE
-12-06 13:59:55.251  5016  5031 I AscendQA: $ dumpsys deviceidle unforce -> Light state: ACTIVE, deep state: ACTIVE
-12-06 13:59:55.251  5016  5031 I AscendQA: mForceModeManagerQuickDozeRequest: false
-12-06 13:59:55.251  5016  5031 I AscendQA: mForceModeManagerOffBodyState: false
-12-06 13:59:55.260  5016  5031 I AscendQA: $ dumpsys battery reset -> 
-12-06 13:59:58.277  5016  5031 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 13:59:59.018  5016  5031 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
-12-06 14:00:02.368  5016  5031 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 14:00:03.116  5016  5031 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_02_mission.png -> 
-12-06 14:00:06.542  5016  5031 I AscendQA: solving '27 + 44' = 71
-12-06 14:00:07.489  5016  5031 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 14:00:08.325  5016  5031 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_03_morning.png -> 
-12-06 14:00:08.937  5016  5031 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 14:00:09.656  5016  5031 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_04_wake_check.png -> 
-12-06 14:00:39.305  5016  5031 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 14:00:40.029  5016  5031 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_05_rering_after_missed_check.png -> 
-12-06 14:00:40.123  5016  5031 I AscendQA: solving '10 + 25' = 35
-12-06 14:00:48.689  5016  5031 I AscendQA: solving '25 + 27' = 52
-12-06 14:00:49.567  5016  5031 I AscendQA: solving '39 + 13' = 52
-12-06 14:00:50.419  5016  5031 I AscendQA: solving '12 + 33' = 45
-12-06 14:00:52.844  5016  5031 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 14:00:53.576  5016  5031 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_06_ringing_after_snooze.png -> 
-12-06 14:00:53.665  5016  5031 I AscendQA: solving '26 + 37' = 63
-12-06 14:00:54.727  5016  5031 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 14:00:54.770  5016  5031 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 14:00:55.063  5016  5031 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 14:00:55.335  5016  5031 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:09:14.037  2471  2959 I AscendQA: $ dumpsys battery unplug -> 
+12-06 14:09:14.194  2471  2959 I AscendQA: $ dumpsys deviceidle enable deep -> 
+12-06 14:09:14.261  2471  2959 I AscendQA: $ dumpsys deviceidle force-idle deep -> Now forced in to deep idle mode
+12-06 14:09:14.262  2471  2959 I AscendQA: force-idle: Now forced in to deep idle mode
+12-06 14:09:14.281  2471  2959 I AscendQA: $ dumpsys deviceidle get deep -> IDLE
+12-06 14:09:14.639  2471  2959 I AscendQA: $ dumpsys deviceidle get deep -> INACTIVE
+12-06 14:09:14.670  2471  2959 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 14:09:14.695  2471  2959 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 14:09:14.722  2471  2959 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 14:09:14.739  2471  2959 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 14:09:14.753  2471  2959 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 14:09:14.767  2471  2959 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 14:09:14.787  2471  2959 I AscendQA: $ dumpsys deviceidle unforce -> Light state: ACTIVE, deep state: ACTIVE
+12-06 14:09:14.787  2471  2959 I AscendQA: mForceModeManagerQuickDozeRequest: false
+12-06 14:09:14.787  2471  2959 I AscendQA: mForceModeManagerOffBodyState: false
+12-06 14:09:14.822  2471  2959 I AscendQA: $ dumpsys battery reset -> 
+12-06 14:09:23.999  2471  2959 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:09:24.856  2471  2959 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
+12-06 14:09:29.167  2471  2959 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:09:30.032  2471  2959 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_02_mission.png -> 
+12-06 14:09:34.608  2471  2959 I AscendQA: solving '15 + 48' = 63
+12-06 14:09:36.063  2471  2959 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:09:36.945  2471  2959 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_03_morning.png -> 
+12-06 14:09:38.386  2471  2959 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:09:39.171  2471  2959 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_04_wake_check.png -> 
+12-06 14:10:08.574  2471  2959 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:10:09.428  2471  2959 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_05_rering_after_missed_check.png -> 
+12-06 14:10:09.591  2471  2959 I AscendQA: solving '32 + 16' = 48
+12-06 14:10:17.926  2471  2959 I AscendQA: solving '30 + 41' = 71
+12-06 14:10:18.773  2471  2959 I AscendQA: solving '29 + 23' = 52
+12-06 14:10:20.057  2471  2959 I AscendQA: solving '20 + 22' = 42
+12-06 14:10:22.148  2471  2959 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:10:22.881  2471  2959 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_06_ringing_after_snooze.png -> 
+12-06 14:10:22.984  2471  2959 I AscendQA: solving '45 + 37' = 82
+12-06 14:10:24.219  2471  2959 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:10:24.291  2471  2959 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:10:24.566  2471  2959 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:10:24.835  2471  2959 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:10:26.452  4927  4942 I AscendQA: $ dumpsys battery unplug -> 
+12-06 14:10:26.511  4927  4942 I AscendQA: $ dumpsys deviceidle enable deep -> 
+12-06 14:10:26.537  4927  4942 I AscendQA: $ dumpsys deviceidle force-idle deep -> Now forced in to deep idle mode
+12-06 14:10:26.539  4927  4942 I AscendQA: force-idle: Now forced in to deep idle mode
+12-06 14:10:26.557  4927  4942 I AscendQA: $ dumpsys deviceidle get deep -> IDLE
+12-06 14:10:26.685  4927  4942 I AscendQA: $ dumpsys deviceidle get deep -> INACTIVE
+12-06 14:10:26.693  4927  4942 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 14:10:26.707  4927  4942 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 14:10:26.717  4927  4942 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 14:10:26.723  4927  4942 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 14:10:26.747  4927  4942 I AscendQA: $ dumpsys deviceidle force-idle deep -> Unable to go deep idle; stopped at INACTIVE
+12-06 14:10:26.754  4927  4942 I AscendQA: $ dumpsys deviceidle get deep -> ACTIVE
+12-06 14:10:26.763  4927  4942 I AscendQA: $ dumpsys deviceidle unforce -> Light state: ACTIVE, deep state: ACTIVE
+12-06 14:10:26.763  4927  4942 I AscendQA: mForceModeManagerQuickDozeRequest: false
+12-06 14:10:26.763  4927  4942 I AscendQA: mForceModeManagerOffBodyState: false
+12-06 14:10:26.773  4927  4942 I AscendQA: $ dumpsys battery reset -> 
+12-06 14:10:30.450  4927  4942 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:10:31.178  4927  4942 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
+12-06 14:10:35.421  4927  4942 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:10:36.165  4927  4942 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_02_mission.png -> 
+12-06 14:10:40.229  4927  4942 I AscendQA: solving '17 + 21' = 38
+12-06 14:10:41.083  4927  4942 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:10:42.039  4927  4942 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_03_morning.png -> 
+12-06 14:10:42.624  4927  4942 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:10:43.372  4927  4942 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_04_wake_check.png -> 
+12-06 14:11:12.272  4927  4942 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:11:13.003  4927  4942 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_05_rering_after_missed_check.png -> 
+12-06 14:11:13.122  4927  4942 I AscendQA: solving '12 + 24' = 36
+12-06 14:11:21.669  4927  4942 I AscendQA: solving '23 + 10' = 33
+12-06 14:11:22.542  4927  4942 I AscendQA: solving '40 + 26' = 66
+12-06 14:11:23.367  4927  4942 I AscendQA: solving '24 + 31' = 55
+12-06 14:11:25.814  4927  4942 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-06 14:11:26.550  4927  4942 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_06_ringing_after_snooze.png -> 
+12-06 14:11:26.687  4927  4942 I AscendQA: solving '36 + 32' = 68
+12-06 14:11:27.806  4927  4942 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:11:27.845  4927  4942 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:11:28.118  4927  4942 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 14:11:28.386  4927  4942 I AscendQA: $ settings put global auto_time_zone 0 -> 

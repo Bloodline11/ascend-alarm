@@ -10,15 +10,15 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:41)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
 
 INSTRUMENTATION_STATUS: stream=
 Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:41)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
 
 INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
 INSTRUMENTATION_STATUS_CODE: -2
@@ -237,12 +237,12 @@ INSTRUMENTATION_STATUS: test=packageReplacedReArms
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 69.833
+Time: 71.289
 There was 1 failure:
 1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:41)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
 
 FAILURES!!!
 Tests run: 16,  Failures: 1

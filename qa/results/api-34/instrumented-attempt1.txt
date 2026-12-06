@@ -1,0 +1,289 @@
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+com.shadow.ascend.qa.RealAlarmDozeTest:
+INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+
+INSTRUMENTATION_STATUS: stream=
+Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+
+INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+com.shadow.ascend.qa.RingFlowTest:
+INSTRUMENTATION_STATUS: test=ringingNotificationIsAFullScreenAlarm
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=ringingNotificationIsAFullScreenAlarm
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Timed out after 20000ms waiting for: main: session RINGING. session=null seq=null service=false interactive=false keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
+	at com.shadow.ascend.qa.Qa.assertRinging(Qa.kt:158)
+	at com.shadow.ascend.qa.RingFlowTest.ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(RingFlowTest.kt:59)
+
+INSTRUMENTATION_STATUS: stream=
+Error in ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(com.shadow.ascend.qa.RingFlowTest):
+java.lang.AssertionError: Timed out after 20000ms waiting for: main: session RINGING. session=null seq=null service=false interactive=false keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
+	at com.shadow.ascend.qa.Qa.assertRinging(Qa.kt:158)
+	at com.shadow.ascend.qa.RingFlowTest.ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(RingFlowTest.kt:59)
+
+INSTRUMENTATION_STATUS: test=ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=repostBroadcastKeepsTheRingingNotification
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=repostBroadcastKeepsTheRingingNotification
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=killedRingIsResumedByReconcile
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=killedRingIsResumedByReconcile
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=snoozeNeedsAMissionAndReArms
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
+INSTRUMENTATION_STATUS: current=6
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stack=androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
+	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:205)
+	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
+
+INSTRUMENTATION_STATUS: stream=
+Error in snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest):
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
+	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:205)
+	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
+
+INSTRUMENTATION_STATUS: test=snoozeNeedsAMissionAndReArms
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RoomSchemaTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+com.shadow.ascend.qa.RoomSchemaTest:
+INSTRUMENTATION_STATUS: test=queuedRecordsFlushIntoRoom
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RoomSchemaTest
+INSTRUMENTATION_STATUS: current=7
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=queuedRecordsFlushIntoRoom
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RoomSchemaTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=everyVersionMigratesToTheCurrentSchema
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RoomSchemaTest
+INSTRUMENTATION_STATUS: current=8
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=everyVersionMigratesToTheCurrentSchema
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+com.shadow.ascend.qa.SchedulingTest:
+INSTRUMENTATION_STATUS: test=bootCompletedReArmsLostAlarms
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=9
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=bootCompletedReArmsLostAlarms
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=timeSetReArms
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=10
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=timeSetReArms
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=realTimeZoneChangeReArmsAtTheSameWallClockTime
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=11
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=realTimeZoneChangeReArmsAtTheSameWallClockTime
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=noAlarmBeforeThePlanIsSaved
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=12
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=noAlarmBeforeThePlanIsSaved
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=schedulingSetsTheSystemAlarmClock
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=13
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=schedulingSetsTheSystemAlarmClock
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=lockedBootCompletedReArmsBeforeUnlock
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=14
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=lockedBootCompletedReArmsBeforeUnlock
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=exactAlarmsAreAllowed
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=15
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=exactAlarmsAreAllowed
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=packageReplacedReArms
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
+INSTRUMENTATION_STATUS: current=16
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=16
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=packageReplacedReArms
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 48.064
+There were 3 failures:
+1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+	at org.junit.Assert.assertEquals(Assert.java:117)
+	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:46)
+2) ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(com.shadow.ascend.qa.RingFlowTest)
+java.lang.AssertionError: Timed out after 20000ms waiting for: main: session RINGING. session=null seq=null service=false interactive=false keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
+	at com.shadow.ascend.qa.Qa.assertRinging(Qa.kt:158)
+	at com.shadow.ascend.qa.RingFlowTest.ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(RingFlowTest.kt:59)
+3) snoozeNeedsAMissionAndReArms(com.shadow.ascend.qa.RingFlowTest)
+androidx.test.uiautomator.StaleObjectException
+	at androidx.test.uiautomator.UiObject2.getAccessibilityNodeInfo(UiObject2.java:1042)
+	at androidx.test.uiautomator.UiObject2.getVisibleBounds(UiObject2.java:327)
+	at com.shadow.ascend.qa.Qa.solveOneMathProblem(Qa.kt:205)
+	at com.shadow.ascend.qa.RingFlowTest.snoozeNeedsAMissionAndReArms(RingFlowTest.kt:120)
+
+FAILURES!!!
+Tests run: 16,  Failures: 3
+
+
+INSTRUMENTATION_CODE: -1
