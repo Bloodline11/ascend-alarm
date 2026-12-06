@@ -145,7 +145,7 @@ fun StatsScreen(state: StatsState, actions: StatsActions, modifier: Modifier = M
             // KPI row
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(AscendSpace.s)) {
                 Kpi("Clean streak", state.streak.toString(), "Best ${state.best}", Modifier.weight(1f))
-                Kpi("Success", state.successPercent?.let { "$it%" } ?: "–", state.successLine, Modifier.weight(1f))
+                Kpi("Success", state.successPercent?.let { "$it%" } ?: "0%", state.successLine, Modifier.weight(1f))
                 Kpi("To dismiss", state.avgDismiss, "avg, min:s", Modifier.weight(1f))
             }
             Spacer(Modifier.height(AscendSpace.cardGap))
@@ -208,7 +208,7 @@ private fun WeekRow(row: DayRow, use24h: Boolean, onClick: () -> Unit) {
     ) {
         Text(formatDate(row.date), style = AscendType.body, color = AscendColors.textPrimary, modifier = Modifier.weight(1f))
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = AscendSpace.m)) {
-            Text(row.target?.let { formatClock(Math.floorMod(it, 1440), use24h) } ?: "–", style = AscendType.numeric, color = AscendColors.textSecondary)
+            Text(row.target?.let { formatClock(Math.floorMod(it, 1440), use24h) } ?: "Off", style = AscendType.numeric, color = AscendColors.textSecondary)
             row.actual?.let { Text("up ${formatClock(Math.floorMod(it, 1440), use24h)}", style = AscendType.label, color = AscendColors.textTertiary) }
         }
         OutcomeTag(row.outcome)
@@ -247,7 +247,7 @@ private fun DayDetailSheet(row: DayRow, onDismiss: () -> Unit) {
         lines.forEach { (k, v) ->
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(k, style = AscendType.body, color = AscendColors.textSecondary, modifier = Modifier.weight(1f))
-                Text(v ?: "–", style = AscendType.numeric, color = AscendColors.textPrimary)
+                Text(v ?: "None", style = AscendType.numeric, color = AscendColors.textPrimary)
             }
         }
     }

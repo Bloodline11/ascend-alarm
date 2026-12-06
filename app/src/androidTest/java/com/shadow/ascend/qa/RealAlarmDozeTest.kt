@@ -40,8 +40,12 @@ class RealAlarmDozeTest {
         val target = armRealAlarm(minutesAhead = 2)
         // Newer Android may leave deep Doze when the alarm clock changes; push it back in (the real
         // overnight state) before asserting, so the alarm must still fire out of Doze.
-        repeat(3) {
-            if (Qa.shell("dumpsys deviceidle get deep").trim() != "IDLE") Qa.shell("dumpsys deviceidle force-idle deep")
+        repeat(6) {
+            if (Qa.shell("dumpsys deviceidle get deep").trim() != "IDLE") {
+                Qa.sleepScreen()
+                Qa.shell("dumpsys deviceidle force-idle deep")
+                Thread.sleep(1_500)
+            }
         }
         assertEquals("still in deep Doze after arming", "IDLE", Qa.shell("dumpsys deviceidle get deep").trim())
         assertTrue("alarm must still be in the future", System.currentTimeMillis() < target)

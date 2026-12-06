@@ -86,8 +86,13 @@ fun TodayScreen(state: TodayState, actions: TodayActions, modifier: Modifier = M
         ) {
             // 1. Header row
             Row(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Overline(formatOverlineDate(state.date), Modifier.weight(1f))
-                ReliabilityPill(state.issues, actions.openReliability)
+                val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.15f
+                Overline(
+                    if (bigText) com.shadow.ascend.ui.components.formatDate(state.date).uppercase(java.util.Locale.UK) else formatOverlineDate(state.date),
+                    Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                Box(Modifier.padding(start = 12.dp)) { ReliabilityPill(state.issues, actions.openReliability) }
                 IconAction(AscendIcons.Gear, "Settings", actions.openSettings, modifier = Modifier.padding(start = 4.dp).padding(end = 0.dp))
             }
             if (state.issues > 0 && state.hasPlan) {

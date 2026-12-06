@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Icon
+import com.shadow.ascend.ui.components.AscendIcons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -389,25 +391,32 @@ private fun CheckRowView(r: RelRow, onFix: (CheckId) -> Unit) {
 
 @Composable
 private fun TipRow(tip: OemTip, onOpen: () -> Unit, onToggle: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(start = AscendSpace.l, end = AscendSpace.s, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Dot(if (tip.done) AscendColors.success else AscendColors.warn) }
-        Spacer(Modifier.width(AscendSpace.l))
-        Column(Modifier.weight(1f)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = AscendSpace.l, vertical = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Dot(if (tip.done) AscendColors.success else AscendColors.warn)
+            Spacer(Modifier.width(AscendSpace.m))
             Text(tip.title, style = AscendType.body, color = AscendColors.textPrimary)
-            Text(tip.body, style = AscendType.label, color = AscendColors.textSecondary)
         }
-        if (tip.canOpen) OutlineButton("Open", onOpen, contentDescription = "Open ${tip.title}")
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .toggleable(value = tip.done, role = Role.Checkbox, onValueChange = { onToggle() })
-                .semantics { contentDescription = "Done: ${tip.title}" },
-            contentAlignment = Alignment.Center,
-        ) {
-            StatusIcon(if (tip.done) Tone.SUCCESS else Tone.NEUTRAL, size = 24.dp)
+        Text(tip.body, style = AscendType.label, color = AscendColors.textSecondary, modifier = Modifier.padding(start = 20.dp, top = 2.dp))
+        Row(Modifier.padding(start = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tip.canOpen) {
+                OutlineButton("Open", onOpen, contentDescription = "Open ${tip.title}")
+                Spacer(Modifier.width(AscendSpace.s))
+            }
+            Row(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .toggleable(value = tip.done, role = Role.Checkbox, onValueChange = { onToggle() })
+                    .padding(horizontal = AscendSpace.s)
+                    .semantics { contentDescription = "Done: ${tip.title}" },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (tip.done) {
+                    Icon(AscendIcons.Check, contentDescription = null, tint = AscendColors.success, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(if (tip.done) "Done" else "Mark done", style = AscendType.label, color = if (tip.done) AscendColors.success else AscendColors.textSecondary)
+            }
         }
     }
 }

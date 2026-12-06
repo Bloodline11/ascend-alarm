@@ -59,8 +59,8 @@ import com.shadow.ascend.ui.theme.LocalHaptics
 // ---------------------------------------------------------------- text
 
 @Composable
-fun Overline(text: String, modifier: Modifier = Modifier, color: Color = AscendColors.textSecondary) {
-    Text(text.uppercase(), style = AscendType.overline, color = color, modifier = modifier.semantics { heading() })
+fun Overline(text: String, modifier: Modifier = Modifier, color: Color = AscendColors.textSecondary, maxLines: Int = Int.MAX_VALUE) {
+    Text(text.uppercase(), style = AscendType.overline, color = color, maxLines = maxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = modifier.semantics { heading() })
 }
 
 @Composable
@@ -423,7 +423,7 @@ fun ChipRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modif
 @Composable
 fun PaceCard(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, tag: String? = null) {
     val haptics = LocalHaptics.current
-    Column(
+    Box(
         modifier = modifier
             .heightIn(min = 64.dp)
             .clip(AscendShape.rM)
@@ -434,16 +434,20 @@ fun PaceCard(title: String, subtitle: String, selected: Boolean, onClick: () -> 
                 onClick()
             }
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, style = AscendType.bodyStrong, color = AscendColors.textPrimary, modifier = Modifier.weight(1f, fill = false))
-            if (tag != null) {
-                Spacer(Modifier.width(AscendSpace.s))
+        Column(verticalArrangement = Arrangement.Center) {
+            Text(
+                title, style = AscendType.bodyStrong, color = AscendColors.textPrimary, maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(end = if (tag != null) 56.dp else 0.dp),
+            )
+            Text(subtitle, style = AscendType.label, color = AscendColors.textSecondary)
+        }
+        if (tag != null) {
+            Box(Modifier.align(Alignment.TopEnd)) {
                 Tag(tag, fill = AscendColors.accentMuted, color = AscendColors.accent, border = AscendColors.accent.copy(alpha = 0.35f))
             }
         }
-        Text(subtitle, style = AscendType.label, color = AscendColors.textSecondary)
     }
 }
 

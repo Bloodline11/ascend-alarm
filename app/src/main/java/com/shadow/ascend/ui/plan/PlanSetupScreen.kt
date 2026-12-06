@@ -108,7 +108,7 @@ fun PlanSetupScreen(state: PlanSetupState, actions: PlanSetupActions, modifier: 
             SectionLabel("Pace")
             val presets = listOf(Pace.GENTLE, Pace.STANDARD, Pace.FAST, Pace.AGGRESSIVE)
             Column(verticalArrangement = Arrangement.spacedBy(AscendSpace.s)) {
-                presets.chunked(2).forEach { row ->
+                presets.chunked(if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.15f) 1 else 2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(AscendSpace.s), modifier = Modifier.height(IntrinsicSize.Min)) {
                         row.forEach { p ->
                             PaceCard(
@@ -211,6 +211,7 @@ fun PlanSetupScreen(state: PlanSetupState, actions: PlanSetupActions, modifier: 
 @Composable
 private fun TimesBlock(d: PlanConfig, actions: PlanSetupActions, use24h: Boolean) {
     val distance = RisePlanner.distanceMinutes(d)
+    val bigText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.15f
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -233,11 +234,11 @@ private fun TimesBlock(d: PlanConfig, actions: PlanSetupActions, use24h: Boolean
                 Text(
                     buildAnnotatedString {
                         append("Goal")
-                        if (distance > 0) withStyle(SpanStyle(color = AscendColors.textTertiary)) { append(" · ${formatDurationCompact(distance)} earlier") }
+                        if (distance > 0) withStyle(SpanStyle(color = AscendColors.textTertiary)) { append(if (bigText) "\n${formatDurationCompact(distance)} earlier" else " · ${formatDurationCompact(distance)} earlier") }
                     },
                     style = AscendType.label,
                     color = AscendColors.textSecondary,
-                    maxLines = 1,
+                    maxLines = if (bigText) 2 else 1,
                 )
             },
             minute = d.goalWakeMinute,

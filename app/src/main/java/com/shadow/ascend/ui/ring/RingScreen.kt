@@ -255,6 +255,9 @@ fun RingingScreen(
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // Captions sit on the warm dawn: fade them to the dark bg colour (5.6:1 on dawn4).
+    val k = ((dawn - 0.40f) / 0.20f).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+    val cap = androidx.compose.ui.graphics.lerp(AscendColors.textSecondary, AscendColors.bg, k)
     DawnBackground(dawn) {
         Column(
             modifier = Modifier
@@ -270,17 +273,17 @@ fun RingingScreen(
             Spacer(Modifier.weight(0.35f))
             BigTime(minute, AscendType.timeHero, AscendColors.textPrimary, pulseColon = true, roll = false)
             Spacer(Modifier.height(AscendSpace.m))
-            Text(riseLine, style = AscendType.body, color = AscendColors.textSecondary, textAlign = TextAlign.Center)
+            Text(riseLine, style = AscendType.body, color = cap, textAlign = TextAlign.Center)
             Spacer(Modifier.weight(1f))
-            Text(chainLine, style = AscendType.label, color = AscendColors.textSecondary, textAlign = TextAlign.Center)
+            Text(chainLine, style = AscendType.label, color = cap, textAlign = TextAlign.Center)
             Spacer(Modifier.height(AscendSpace.m))
             LightButton("Start", onStart, modifier = Modifier.focusRequester(focus))
             Spacer(Modifier.height(AscendSpace.m))
             if (snoozeLabel != null) {
-                HoldButton(snoozeLabel, snoozeLeft, onSnooze)
+                HoldButton(snoozeLabel, snoozeLeft, onSnooze, contentColor = androidx.compose.ui.graphics.lerp(AscendColors.textPrimary, AscendColors.bg, k), trailingColor = cap, outlineColor = androidx.compose.ui.graphics.lerp(AscendColors.hairlineStrong, AscendColors.bg.copy(alpha = 0.55f), k))
             } else {
                 Box(Modifier.fillMaxWidth().heightIn(min = 64.dp), contentAlignment = Alignment.Center) {
-                    Text("No snoozes left", style = AscendType.label, color = AscendColors.textTertiary)
+                    Text("No snoozes left", style = AscendType.label, color = cap)
                 }
             }
         }

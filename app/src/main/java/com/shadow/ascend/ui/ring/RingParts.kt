@@ -122,6 +122,9 @@ fun HoldButton(
     onComplete: () -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 64.dp,
+    contentColor: Color = AscendColors.textPrimary,
+    trailingColor: Color = AscendColors.textSecondary,
+    outlineColor: Color = AscendColors.hairlineStrong,
 ) {
     val haptics = LocalHaptics.current
     val progress = remember { Animatable(0f) }
@@ -138,7 +141,7 @@ fun HoldButton(
             .fillMaxWidth()
             .heightIn(min = height)
             .clip(AscendShape.rXL)
-            .border(1.5.dp, AscendColors.hairlineStrong, AscendShape.rXL)
+            .border(1.5.dp, outlineColor, AscendShape.rXL)
             .semantics {
                 role = Role.Button
                 contentDescription = "$label. ${trailing ?: ""}. Press and hold for one second."
@@ -168,10 +171,10 @@ fun HoldButton(
     ) {
         Box(Modifier.matchParentSize().drawBehind { drawRect(AscendColors.surface3, size = Size(size.width * progress.value, size.height)) })
         Row(modifier = Modifier.fillMaxWidth().align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(if (holding) "Keep holding" else label, style = AscendType.bodyStrong, color = AscendColors.textPrimary)
+            Text(if (holding) "Keep holding" else label, style = AscendType.bodyStrong, color = contentColor)
             if (trailing != null && !holding) {
                 Spacer(Modifier.width(10.dp))
-                Text(trailing, style = AscendType.label, color = AscendColors.textSecondary)
+                Text(trailing, style = AscendType.label, color = trailingColor)
             }
         }
     }

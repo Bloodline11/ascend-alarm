@@ -99,7 +99,7 @@ object StatsModel {
             best = summary.bestStreak,
             successPercent = if (inRange.isEmpty()) null else (clean * 100 + inRange.size / 2) / inRange.size,
             successLine = if (inRange.isEmpty()) "No wakes yet" else "$clean of ${inRange.size}",
-            avgDismiss = if (dismiss.isEmpty()) "–" else formatMinSec(dismiss.sum() / dismiss.size),
+            avgDismiss = if (dismiss.isEmpty()) "0:00" else formatMinSec(dismiss.sum() / dismiss.size),
             days = days,
             planTarget = RisePlanner.currentWakeMinute(plan, progress),
             chartDescription = describe,
@@ -112,5 +112,5 @@ object StatsModel {
         )
     }
 
-    private fun clock(m: Int?): String = m?.let { "%02d:%02d".format(Math.floorMod(it, 1440) / 60, Math.floorMod(it, 1440) % 60) } ?: "–"
+    private fun clock(m: Int?): String = m?.let { "%02d:%02d".format(Math.floorMod(it, 1440) / 60, Math.floorMod(it, 1440) % 60) } ?: "Off"
 }

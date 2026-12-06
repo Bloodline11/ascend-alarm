@@ -68,7 +68,7 @@ adb logcat -d -s AscendQA:I > "$OUT/qa-logcat.txt" 2>/dev/null || true
 ring_fg() { sh_ dumpsys activity services $PKG/.alarm.RingService | grep -q "isForeground=true"; }
 alarm_audio() { sh_ dumpsys audio | grep -iE "usage=(USAGE_)?ALARM" | grep -q "state:started"; }
 ring_focused() { sh_ dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | grep -q "RingActivity"; }
-screen_on() { sh_ dumpsys power | grep -qE "mWakefulness=Awake|Display Power: state=ON"; }
+screen_on() { local p; p=$(sh_ dumpsys power); case "$p" in *mWakefulness=Awake*|*"Display Power: state=ON"*) return 0;; esac; return 1; }
 wait_for() { # seconds, fn
   local t="$1"; shift
   for _ in $(seq 1 "$t"); do if "$@"; then return 0; fi; sleep 1; done; return 1

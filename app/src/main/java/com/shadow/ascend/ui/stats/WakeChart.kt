@@ -120,11 +120,14 @@ fun WakeChart(days: List<ChartDay>, planTarget: Int, description: String, modifi
                 }
             }
             if (!hasData) {
+                val lineY = 8.dp + (PLOT_HEIGHT - 16.dp) * ((planTarget - lo).toFloat() / span)
+                val copyY = if (lineY < PLOT_HEIGHT / 2) lineY + 24.dp else lineY - 24.dp - 20.dp
                 Text(
                     "Your first wake will appear here.",
                     style = AscendType.label,
                     color = AscendColors.textSecondary,
-                    modifier = Modifier.align(Alignment.Center).padding(end = GUTTER),
+                    modifier = Modifier.align(Alignment.TopCenter).offset(y = copyY).padding(end = GUTTER)
+                        .background(AscendColors.surface1).padding(horizontal = 8.dp),
                 )
             }
             selected?.let { i ->
@@ -145,7 +148,7 @@ fun WakeChart(days: List<ChartDay>, planTarget: Int, description: String, modifi
             }
         }
         Spacer(Modifier.height(10.dp))
-        Legend()
+        if (hasData) Legend()
     }
 }
 
