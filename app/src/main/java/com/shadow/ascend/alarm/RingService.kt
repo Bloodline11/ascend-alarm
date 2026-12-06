@@ -46,7 +46,7 @@ class RingService : Service() {
     override fun onCreate() {
         super.onCreate()
         c = applicationContext.container
-        player = AlarmPlayer(this)
+        player = AlarmPlayer(this) { type, msg -> c.state.log(type, msg) }
         vibrator = AlarmVibrator(this)
         RingController.service = this
     }
@@ -71,6 +71,16 @@ class RingService : Service() {
 
     /** Decide what to do from the persisted session, always entering the foreground first. */
     fun refresh(action: String?) {
+        try {
+            refreshInner(action)
+        } catch (t: Throwable) {
+            c.state.log("error", "Ring service refresh threw ${t.javaClass.simpleName}: ${t.message}")
+            val phase = c.state.session.value?.phase
+            if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE) Notifications.postRingFallback(this)
+        }
+    }
+
+    private fun refreshInner(action: String?) {
         val session = c.state.session.value
         val target = when {
             session?.phase == RingPhase.RINGING -> Mode.RING
@@ -80,6 +90,7 @@ class RingService : Service() {
             mode == Mode.PRE && session == null -> Mode.PRE
             else -> Mode.NONE
         }
+        c.state.log("service", "Service refresh: $target (action=${action ?: "none"})")
         goForeground(notificationFor(target, session))
         when (target) {
             Mode.RING -> enterRing(session!!)
@@ -107,8 +118,9 @@ class RingService : Service() {
         val type = foregroundType()
         try {
             ServiceCompat.startForeground(this, Notifications.ID_SERVICE, notification, type)
+            c.state.log("service", "startForeground ok (type $type)")
         } catch (e: Exception) {
-            c.state.log("error", "startForeground($type) failed: ${e.javaClass.simpleName}")
+            c.state.log("error", "startForeground($type) failed: ${e.javaClass.simpleName} ${e.message}")
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ServiceCompat.startForeground(
@@ -118,8 +130,8 @@ class RingService : Service() {
                     startForeground(Notifications.ID_SERVICE, notification)
                 }
             } catch (e2: Exception) {
-                c.state.log("error", "Foreground fallback failed: ${e2.javaClass.simpleName}")
-                runCatching { getSystemService(NotificationManager::class.java)?.notify(Notifications.ID_SERVICE, notification) }
+                c.state.log("error", "Foreground fallback failed: ${e2.javaClass.simpleName} ${e2.message}")
+                Notifications.postRingFallback(this)
             }
         }
     }
@@ -137,11 +149,15 @@ class RingService : Service() {
         lastLaunchAt = 0L
         player.start(
             sources = Sounds.main(this, cfg, session.epochDay),
-            startVolume = 0.1f,
+            startVolume = 0.5f,
             endVolume = 1f,
             rampMillis = cfg.safeRampSeconds * 1000L,
-            boostStream = cfg.forceMaxAlarmVolume,
+            boostStream = true,
+            loudnessBoost = Tones.boostEnabled(cfg),
+            loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
         )
+        c.state.log("player", "Ring started (tone=${Tones.chosen(cfg)?.id ?: "custom"}, playing=${player.isPlaying})")
+        if (!player.isPlaying) Notifications.postRingFallback(this)
         vibrator.start(cfg.vibration, VibrationPatterns.escalationLevel(0, cfg.safeRampSeconds * 1000L))
         launchRingScreen()
         handler.post(ringWatchdog)
@@ -204,11 +220,14 @@ class RingService : Service() {
     }
 
     private fun launchRingScreen() {
+        val first = lastLaunchAt == 0L
         lastLaunchAt = System.currentTimeMillis()
         try {
             startActivity(RingActivity.intent(this))
+            if (first) c.state.log("screen", "Ring screen launch requested")
         } catch (e: Exception) {
             // Background activity starts can be blocked; the full-screen intent covers that case.
+            if (first) c.state.log("error", "Ring screen launch blocked: ${e.javaClass.simpleName}")
         }
     }
 
@@ -226,6 +245,7 @@ class RingService : Service() {
 
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
+        c.state.log("service", "Wake lock acquired")
         val pm = getSystemService(PowerManager::class.java) ?: return
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Ascend:ring").apply {
             setReferenceCounted(false)

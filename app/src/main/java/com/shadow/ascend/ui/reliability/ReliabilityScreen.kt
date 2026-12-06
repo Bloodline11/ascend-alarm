@@ -96,6 +96,8 @@ data class ReliabilityState(
     val test: TestStatus,
     val nowMs: Long,
     val onboarding: Boolean,
+    /** The last ~20 engine log lines, oldest first, already formatted. */
+    val log: List<String> = emptyList(),
 ) {
     val issues: Int get() = rows.count { !it.ok }
 }
@@ -110,6 +112,7 @@ data class ReliabilityActions(
     val test: () -> Unit = {},
     val cancelTest: () -> Unit = {},
     val next: () -> Unit = {},
+    val copyLog: () -> Unit = {},
 )
 
 class ReliabilityViewModel(private val c: AppContainer) : ViewModel() {
@@ -118,7 +121,20 @@ class ReliabilityViewModel(private val c: AppContainer) : ViewModel() {
     val settings: StateFlow<AppSettings> = c.settings.settings
 
     fun refresh() {
+        // Coming back from a permission screen: re-arm the next alarm (and any pending test) straight away.
+        c.wakeFlow.rearmAfterChange("reliability refresh")
         rowsState.value = c.reliability.check()
+        logState.value = lastAlarmLog()
+    }
+
+    private val logState = MutableStateFlow<List<String>>(emptyList())
+    val log: StateFlow<List<String>> = logState.asStateFlow()
+
+    fun lastAlarmLog(): List<String> {
+        val fmt = java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm:ss", Locale.UK)
+        return c.state.recentLog(20).map { e ->
+            "${Instant.ofEpochMilli(e.atMs).atZone(ZoneId.systemDefault()).format(fmt)}  ${e.type}: ${e.message}"
+        }
     }
 
     fun guide(context: android.content.Context) = OemSettings.guide(context)
@@ -254,6 +270,7 @@ fun ReliabilityRoute(onBack: (() -> Unit)?, onboarding: Boolean = false, onNext:
             test = vm.testStatus(now),
             nowMs = now,
             onboarding = onboarding,
+            log = vm.log.collectAsStateWithLifecycle().value.ifEmpty { vm.lastAlarmLog() },
         ),
         actions = ReliabilityActions(
             back = onBack,
@@ -268,6 +285,11 @@ fun ReliabilityRoute(onBack: (() -> Unit)?, onboarding: Boolean = false, onNext:
             test = { vm.testAlarm(); now = System.currentTimeMillis() },
             cancelTest = { vm.cancelTest(); now = System.currentTimeMillis() },
             next = onNext,
+            copyLog = {
+                val text = vm.lastAlarmLog().joinToString("\n").ifEmpty { "No alarm activity yet." }
+                val cm = context.getSystemService(android.content.ClipboardManager::class.java)
+                cm?.setPrimaryClip(android.content.ClipData.newPlainText("Ascend last alarm", text))
+            },
         ),
     )
 }
@@ -299,6 +321,21 @@ fun ReliabilityScreen(state: ReliabilityState, actions: ReliabilityActions, modi
         },
     ) {
         item { Summary(state.issues) }
+        if (!state.onboarding && state.issues > 0) {
+            item {
+                val first = state.rows.firstOrNull { !it.ok }
+                if (first != null) {
+                    Spacer(Modifier.height(AscendSpace.m))
+                    PrimaryButton("Fix next: ${first.title}", { actions.fix(first.id) })
+                    Text(
+                        "One step at a time. The alarm is re-armed after each one.",
+                        style = AscendType.label,
+                        color = AscendColors.textTertiary,
+                        modifier = Modifier.padding(top = AscendSpace.s, start = 4.dp),
+                    )
+                }
+            }
+        }
         item {
             Spacer(Modifier.height(AscendSpace.m))
             ListGroup(rows = state.rows.map<RelRow, @Composable () -> Unit> { r -> { CheckRowView(r, actions.fix) } })
@@ -339,6 +376,10 @@ fun ReliabilityScreen(state: ReliabilityState, actions: ReliabilityActions, modi
                 Spacer(Modifier.height(AscendSpace.xl))
                 TestCard(state.test, state.nowMs, actions)
             }
+        }
+        item {
+            SectionLabel("Last alarm")
+            LastAlarmCard(state.log, actions.copyLog)
         }
     }
 }
@@ -456,5 +497,26 @@ private fun TestCard(test: TestStatus, now: Long, actions: ReliabilityActions) {
                 Text("Lock your phone and wait. It uses your real sound and missions.", style = AscendType.label, color = AscendColors.textSecondary)
             }
         }
+    }
+}
+
+/** The newest engine log lines in a dark slate card, so a failed alarm explains itself. */
+@Composable
+private fun LastAlarmCard(lines: List<String>, onCopy: () -> Unit) {
+    AscendCard(modifier = Modifier.fillMaxWidth()) {
+        if (lines.isEmpty()) {
+            Text("Nothing yet. Run a test alarm and the steps appear here.", style = AscendType.body, color = AscendColors.textSecondary)
+        } else {
+            lines.forEach { line ->
+                Text(
+                    line,
+                    style = AscendType.label,
+                    color = if (line.contains(" error:")) AscendColors.error else AscendColors.textSecondary,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    modifier = Modifier.padding(vertical = 2.dp),
+                )
+            }
+        }
+        TextAction("Copy", onCopy, modifier = Modifier.padding(top = AscendSpace.s))
     }
 }

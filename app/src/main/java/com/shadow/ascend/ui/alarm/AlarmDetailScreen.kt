@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -45,6 +46,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shadow.ascend.alarm.Tone
+import com.shadow.ascend.alarm.ToneCategory
+import com.shadow.ascend.alarm.TonePreview
+import com.shadow.ascend.alarm.Tones
 import com.shadow.ascend.domain.AlarmConfig
 import com.shadow.ascend.domain.AppSettings
 import com.shadow.ascend.domain.RisePlanner
@@ -64,6 +69,7 @@ import com.shadow.ascend.ui.components.SectionLabel
 import com.shadow.ascend.ui.components.SegmentedControl
 import com.shadow.ascend.ui.components.Stepper
 import com.shadow.ascend.ui.components.SwitchRow
+import com.shadow.ascend.ui.components.TextAction
 import com.shadow.ascend.ui.components.appViewModel
 import com.shadow.ascend.ui.components.formatClock
 import com.shadow.ascend.ui.theme.AscendColors
@@ -81,7 +87,11 @@ data class AlarmDetailActions(
     val addMission: () -> Unit = {},
     val removeMission: (Int) -> Unit = {},
     val moveMission: (Int, Int) -> Unit = { _, _ -> },
+    val selectTone: (String) -> Unit = {},
+    val previewTone: (String) -> Unit = {},
 )
+
+private val ToneGroups = Tones.grouped.entries.toList()
 
 @Composable
 fun AlarmDetailRoute(onBack: () -> Unit, openMission: (Int) -> Unit, addMission: () -> Unit) {
@@ -92,13 +102,13 @@ fun AlarmDetailRoute(onBack: () -> Unit, openMission: (Int) -> Unit, addMission:
     val snackbar = LocalSnackbar.current
     val use24h = LocalUse24h.current
     var soundSheet by rememberSaveable { mutableStateOf(false) }
-    val soundName = remember(settings.alarm.soundUri, settings.alarm.rotateSounds) {
+    val soundName = remember(settings.alarm.soundUri) {
         val uri = settings.alarm.soundUri
-        when {
-            uri == null -> if (settings.alarm.rotateSounds) "Ascend, rotating" else "Ascend"
-            else -> runCatching { RingtoneManager.getRingtone(context, Uri.parse(uri))?.getTitle(context) }.getOrNull() ?: "Custom sound"
-        }
+        if (uri == null) "None" else runCatching { RingtoneManager.getRingtone(context, Uri.parse(uri))?.getTitle(context) }.getOrNull() ?: "Custom sound"
     }
+    val preview = remember { TonePreview(context.applicationContext) }
+    var previewingId by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(Unit) { onDispose { preview.stop() } }
     val current = RisePlanner.currentWakeMinute(settings.plan, progress)
     AlarmDetailScreen(
         settings = settings,
@@ -117,13 +127,31 @@ fun AlarmDetailRoute(onBack: () -> Unit, openMission: (Int) -> Unit, addMission:
             addMission = addMission,
             removeMission = vm::remove,
             moveMission = vm::move,
+            selectTone = { id -> vm.update { it.copy(toneId = id, soundUri = null) } },
+            previewTone = { id ->
+                if (previewingId == id) {
+                    preview.stop()
+                    previewingId = null
+                } else {
+                    previewingId = id
+                    preview.play(id) { if (previewingId == id) previewingId = null }
+                }
+            },
         ),
+        previewingId = previewingId,
     )
     if (soundSheet) SoundSheet(settings.alarm, onDismiss = { soundSheet = false }, update = vm::update)
 }
 
 @Composable
-fun AlarmDetailScreen(settings: AppSettings, currentMinute: Int, soundName: String, actions: AlarmDetailActions, modifier: Modifier = Modifier) {
+fun AlarmDetailScreen(
+    settings: AppSettings,
+    currentMinute: Int,
+    soundName: String,
+    actions: AlarmDetailActions,
+    modifier: Modifier = Modifier,
+    previewingId: String? = null,
+) {
     val a = settings.alarm
     val up = actions.update
     PushScreen(title = "Alarm", onBack = actions.back, modifier = modifier) {
@@ -135,26 +163,69 @@ fun AlarmDetailScreen(settings: AppSettings, currentMinute: Int, soundName: Stri
             SectionLabel("Sound")
             ListGroup(
                 rows = listOf<@Composable () -> Unit>(
-                    { ListRow("Sound", value = soundName, chevron = true, onClick = actions.openSound) },
-                    { SwitchRow("Rotate sound weekly", a.rotateSounds, { v -> up { it.copy(rotateSounds = v) } }, supporting = "Stops you getting used to it.") },
+                    {
+                        SwitchRow(
+                            "Loudness boost",
+                            Tones.boostEnabled(a),
+                            { v -> up { it.copy(loudnessBoost = v) } },
+                            supporting = "Adds up to +6 dB with the phone's own loudness effect. Not every phone supports it.",
+                        )
+                    },
                     {
                         Stepper(
                             "Rising volume",
                             "${a.safeRampSeconds} s",
-                            onMinus = { up { it.copy(rampSeconds = (it.safeRampSeconds - 15).coerceIn(15, 90)) } },
-                            onPlus = { up { it.copy(rampSeconds = (it.safeRampSeconds + 15).coerceIn(15, 90)) } },
-                            supporting = "From quiet to full",
-                            minusEnabled = a.safeRampSeconds > 15,
-                            plusEnabled = a.safeRampSeconds < 90,
+                            onMinus = { up { it.copy(rampSeconds = (it.safeRampSeconds - 5).coerceIn(10, 30)) } },
+                            onPlus = { up { it.copy(rampSeconds = (it.safeRampSeconds + 5).coerceIn(10, 30)) } },
+                            supporting = "From clearly audible to full",
+                            minusEnabled = a.safeRampSeconds > 10,
+                            plusEnabled = a.safeRampSeconds < 30,
                         )
                     },
-                    { SwitchRow("Full alarm volume", a.forceMaxAlarmVolume, { v -> up { it.copy(forceMaxAlarmVolume = v) } }, supporting = "Raised at ring time and put back after.") },
                     { SwitchRow("Full brightness", a.maxBrightness, { v -> up { it.copy(maxBrightness = v) } }, supporting = "The screen lights the room while it rings.") },
                 ),
             )
-            if (!a.forceMaxAlarmVolume) {
-                Text("Low for a deep sleeper.", style = AscendType.label, color = AscendColors.warn, modifier = Modifier.padding(top = AscendSpace.s, start = 4.dp))
+            GroupFooter("Ascend cannot go louder than your phone's alarm volume. While it rings it forces the alarm volume to maximum, puts it back afterwards, and uses louder tones plus the boost.")
+        }
+        ToneGroups.forEach { (category, tones) ->
+            item {
+                SectionLabel(category.label)
+                if (category == ToneCategory.WAKE_SCIENCE) {
+                    Text(Tones.SCIENCE_NOTE, style = AscendType.label, color = AscendColors.textTertiary, modifier = Modifier.padding(bottom = AscendSpace.s, start = 4.dp))
+                } else {
+                    Text("EXTRA LOUD. Loudest first. Keep your volume in mind if you share a room.", style = AscendType.label, color = AscendColors.warn, modifier = Modifier.padding(bottom = AscendSpace.s, start = 4.dp))
+                }
+                ListGroup(
+                    rows = tones.map<Tone, @Composable () -> Unit> { tone ->
+                        {
+                            val selected = Tones.chosen(a)?.id == tone.id
+                            ListRow(
+                                tone.name + if (tone.category == ToneCategory.EXTRA_LOUD) "  EXTRA LOUD" else "",
+                                supporting = tone.why,
+                                value = if (selected) "Selected" else null,
+                                valueColor = AscendColors.accent,
+                                trailing = {
+                                    TextAction(
+                                        if (previewingId == tone.id) "Stop" else "Preview",
+                                        { actions.previewTone(tone.id) },
+                                        color = AscendColors.accent,
+                                    )
+                                },
+                                onClick = { actions.selectTone(tone.id) },
+                            )
+                        }
+                    },
+                )
             }
+        }
+        item {
+            SectionLabel("Other sounds")
+            ListGroup(
+                rows = listOf<@Composable () -> Unit>(
+                    { ListRow("Phone tone or file", value = if (a.soundUri != null && a.toneId == null) soundName else null, chevron = true, onClick = actions.openSound) },
+                ),
+            )
+            GroupFooter("Previews play for 3 seconds at a safe, lower volume. The real alarm is much louder.")
         }
         item {
             SectionLabel("Vibration")
@@ -352,31 +423,20 @@ private fun SoundSheet(a: AlarmConfig, onDismiss: () -> Unit, update: ((AlarmCon
     val ringtone = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             val uri = result.data?.let { IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java) }
-            if (uri != null) update { it.copy(soundUri = uri.toString()) }
+            if (uri != null) update { it.copy(soundUri = uri.toString(), toneId = null) }
             onDismiss()
         }
     }
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            update { it.copy(soundUri = uri.toString()) }
+            update { it.copy(soundUri = uri.toString(), toneId = null) }
             onDismiss()
         }
     }
     AscendSheet(onDismiss = onDismiss, title = "Sound") {
         ListGroup(
             rows = listOf<@Composable () -> Unit>(
-                {
-                    ListRow(
-                        "Ascend",
-                        supporting = if (a.rotateSounds) "Rotates with your phone's alarm tones weekly" else "The built-in rising tone",
-                        value = if (a.soundUri == null) "Selected" else null,
-                        onClick = {
-                            update { it.copy(soundUri = null) }
-                            onDismiss()
-                        },
-                    )
-                },
                 {
                     ListRow("Phone alarm tones", chevron = true, onClick = {
                         ringtone.launch(
@@ -391,7 +451,7 @@ private fun SoundSheet(a: AlarmConfig, onDismiss: () -> Unit, update: ((AlarmCon
             ),
         )
         Text(
-            "Previews play when the alarm rings for real. Use Test alarm in Reliability to hear it.",
+            "A phone tone or file replaces the built-in tones. Pick a built-in tone above to switch back.",
             style = AscendType.label,
             color = AscendColors.textTertiary,
             modifier = Modifier.padding(top = AscendSpace.m),

@@ -53,6 +53,22 @@ class WakeFlow(
                 }
             }
             AlarmKind.TEST -> startTest()
+            AlarmKind.TEST_BACKUP -> {
+                val sched = state.testScheduledAtMs
+                if (state.session.value == null && sched > 0 && kotlin.math.abs(now() - sched) < 90_000L && state.testFinishedAtMs < sched - 5_000L) {
+                    state.log("heal", "Test alarm did not start on its own, backup alarm starting it")
+                    startTest()
+                }
+            }
+            AlarmKind.MAIN_BACKUP -> {
+                val armed = state.armed.value
+                if (armed != null && armed.epochDay == epochDay && state.session.value == null &&
+                    state.ledger.value.none { it.epochDay == epochDay } && settings.current.plan.enabled
+                ) {
+                    state.log("heal", "Main alarm had not started, backup alarm ringing now")
+                    startMain(epochDay)
+                }
+            }
             AlarmKind.RESCUE -> reconcile("rescue")
             AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2 -> showBedtime(lead)
         }
@@ -100,15 +116,37 @@ class WakeFlow(
     /** "Test alarm in 2 min" from the reliability screen. Full ring and mission, no outcome. */
     fun scheduleTest(delayMs: Long = 120_000L): Long {
         val at = now() + delayMs
-        scheduler.armAlarmClock(AlarmKind.TEST, at, LocalDate.now().toEpochDay())
+        val day = LocalDate.now().toEpochDay()
+        scheduler.armAlarmClock(AlarmKind.TEST, at, day)
+        scheduler.armBackup(AlarmKind.TEST_BACKUP, at + AlarmScheduler.TEST_BACKUP_AFTER_MS, day)
         state.testScheduledAtMs = at
-        state.log("test", "Test alarm armed")
+        val s = state.session.value
+        state.log("test", "Test alarm armed for ${Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalTime().withNano(0)}" +
+            (if (s != null && !s.isTest) " (a real morning is in progress: ${s.phase})" else ""))
         return at
+    }
+
+    /**
+     * Re-arms after a permission was granted or the app came back to the front: the next real alarm, and a
+     * pending test whose system alarm has gone missing. Never touches a live ring.
+     */
+    @Synchronized
+    fun rearmAfterChange(reason: String) {
+        runCatching {
+            scheduler.scheduleNext(reason)
+            val at = state.testScheduledAtMs
+            if (at > now() + 3_000L && state.session.value == null && !scheduler.isArmed(AlarmKind.TEST)) {
+                scheduler.armAlarmClock(AlarmKind.TEST, at, LocalDate.now().toEpochDay())
+                scheduler.armBackup(AlarmKind.TEST_BACKUP, at + AlarmScheduler.TEST_BACKUP_AFTER_MS, LocalDate.now().toEpochDay())
+                state.log("heal", "Pending test alarm re-armed ($reason)")
+            }
+        }.onFailure { state.log("error", "Re-arm failed: ${it.javaClass.simpleName} ${it.message}") }
     }
 
     /** Cancels a pending test alarm (Reliability "Cancel test"). A test already ringing is not touched. */
     fun cancelTest() {
         scheduler.cancel(AlarmKind.TEST)
+        scheduler.cancel(AlarmKind.TEST_BACKUP)
         state.testScheduledAtMs = 0L
         state.log("test", "Test alarm cancelled")
     }
@@ -121,8 +159,30 @@ class WakeFlow(
     }
 
     private fun startTest() {
-        val existing = state.session.value
-        if (existing != null && !existing.isTest) return
+        var existing = state.session.value
+        state.log("test", "Test alarm fired")
+        if (existing != null && !existing.isTest) {
+            val live = existing.phase == RingPhase.RINGING || existing.phase == RingPhase.WAKE_CHECK_ACTIVE
+            val stale = now() - maxOf(existing.phaseStartedAtMs, existing.heartbeatAtMs) > STALE_SESSION_MS
+            if (live && !stale) {
+                state.log("test", "Test skipped: a real alarm is already ringing")
+                return
+            }
+            if (stale) {
+                // A forgotten session from an earlier morning must never silence a test.
+                state.log("heal", "Cleared a stale ${existing.phase} session before the test")
+                finalize(existing, killed = true, reason = "Stale session cleared", syncService = false)
+                existing = null
+            } else {
+                state.log("test", "Test skipped: a real morning is waiting (${existing.phase})")
+                return
+            }
+        }
+        if (existing != null && existing.isTest && existing.phase == RingPhase.RINGING && now() - existing.phaseStartedAtMs < 30_000L) {
+            // The backup alarm arrived after the primary one already started this test.
+            state.log("test", "Test already ringing")
+            return
+        }
         val n = now()
         state.setSession(
             RingSession(
@@ -137,6 +197,7 @@ class WakeFlow(
                 heartbeatAtMs = n,
             ),
         )
+        state.log("test", "Test ring session started")
         scheduler.armRescue(LocalDate.now().toEpochDay())
         RingController.sync(context)
     }
@@ -260,8 +321,13 @@ class WakeFlow(
         scheduler.cancel(AlarmKind.RESCUE)
         state.setSession(null)
         if (s.isTest) {
-            state.testFinishedAtMs = now()
-            state.log("test", "Test alarm finished")
+            if (killed) {
+                // The ring died and could not be resumed: that is a failed test, never a pass.
+                state.log("error", "Test alarm failed: ringing stopped unexpectedly")
+            } else {
+                state.testFinishedAtMs = now()
+                state.log("test", "Test alarm finished")
+            }
             if (syncService) RingController.sync(context)
             scheduler.scheduleNext("test finished")
             return
@@ -384,6 +450,7 @@ class WakeFlow(
 
     private companion object {
         const val OVERDUE_MS = 35 * 60_000L
+        const val STALE_SESSION_MS = 3 * 60 * 60_000L
         const val MISSED_GRACE_MS = 2 * 60_000L
         const val LATE_RING_WINDOW_MS = 15 * 60_000L
     }

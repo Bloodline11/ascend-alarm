@@ -14,6 +14,12 @@ enum class AlarmKind(val requestCode: Int) {
 
     /** Armed ~2 min ahead and pushed back by every ringing heartbeat: fires only if the ring was killed. */
     RESCUE(107),
+
+    /** Second, independent alarm 5 s after a test, in case the first was swallowed. Does nothing if the test already rang. */
+    TEST_BACKUP(108),
+
+    /** Second, independent alarm 45 s after the main alarm. Does nothing if the main alarm already rang. */
+    MAIN_BACKUP(109),
 }
 
 @Serializable

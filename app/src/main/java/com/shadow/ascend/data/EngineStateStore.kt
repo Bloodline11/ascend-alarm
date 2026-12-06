@@ -86,9 +86,19 @@ class EngineStateStore(context: Context) {
 
     @Synchronized
     fun log(type: String, message: String, atMs: Long = System.currentTimeMillis()) {
-        val events = ((read(K_PENDING_EVENTS, EVENTS) ?: emptyList()) + LogEvent(atMs, type, message)).takeLast(200)
-        write(K_PENDING_EVENTS, EVENTS, events)
+        val event = LogEvent(atMs, type, message)
+        runCatching {
+            write(K_PENDING_EVENTS, EVENTS, ((read(K_PENDING_EVENTS, EVENTS) ?: emptyList()) + event).takeLast(200))
+        }
+        // A separate rolling copy that is never flushed: the Reliability screen's "Last alarm" card reads it.
+        runCatching {
+            write(K_DIAG, EVENTS, ((read(K_DIAG, EVENTS) ?: emptyList()) + event).takeLast(DIAG_SIZE))
+        }
     }
+
+    /** The newest [count] engine log lines, oldest first. Survives restarts; not cleared by the Room flush. */
+    @Synchronized
+    fun recentLog(count: Int = 20): List<LogEvent> = (read(K_DIAG, EVENTS) ?: emptyList()).takeLast(count)
 
     @Synchronized
     fun takePendingEvents(): List<LogEvent> {
@@ -138,6 +148,8 @@ class EngineStateStore(context: Context) {
 
     private companion object {
         const val LEDGER_SIZE = 60
+        const val DIAG_SIZE = 80
+        const val K_DIAG = "diag_log"
         const val K_PROGRESS = "progress"
         const val K_SESSION = "session"
         const val K_ARMED = "armed"

@@ -103,7 +103,7 @@ enum class VibrationPattern(val label: String) {
 data class AlarmConfig(
     val preAlarmEnabled: Boolean = true,
     val preAlarmMinutes: Int = 15,
-    val rampSeconds: Int = 45,
+    val rampSeconds: Int = 20,
     val forceMaxAlarmVolume: Boolean = true,
     val vibration: VibrationPattern = VibrationPattern.ESCALATING,
     val maxSnoozes: Int = 1,
@@ -118,13 +118,17 @@ data class AlarmConfig(
     val bedtimeLeadMinutes: List<Int> = listOf(60, 15),
     val maxBrightness: Boolean = true,
     val autoStopMinutes: Int = 30,
+    /** Id of a built-in tone (see Tones). Null means the default, Deep Sleeper, unless a custom sound is saved. */
+    val toneId: String? = null,
+    /** Loudness boost (+6 dB). Null means the default, which is on. */
+    val loudnessBoost: Boolean? = null,
 ) {
     val safeMaxSnoozes: Int get() = maxSnoozes.coerceIn(0, 2)
     val safeSnoozeMinutes: Int get() = snoozeMinutes.coerceIn(5, 9)
     val safeWakeChecks: Int get() = wakeChecks.coerceIn(0, 3)
     val safeWakeCheckInterval: Int get() = wakeCheckIntervalMinutes.coerceIn(5, 15)
     val safePreAlarmMinutes: Int get() = preAlarmMinutes.coerceIn(10, 20)
-    val safeRampSeconds: Int get() = rampSeconds.coerceIn(10, 120)
+    val safeRampSeconds: Int get() = rampSeconds.coerceIn(10, 30)
 }
 
 /** A one-off change for a single date. [minuteOfDay] null means no alarm that day. */

@@ -199,6 +199,6 @@ jobs:
         run: |
           APK=$(ls Ascend-v1.0.*.apk | head -n 1)
           gh release create "v1.0.${{ github.run_number }}" "$APK" \
-            --title "Ascend v1.0.${{ github.run_number }}" \
+            --title "Ascend 1.1 (build ${{ github.run_number }}): wake tones, loud tones, alarm diagnostics" \
             --notes "Automated build of ${GITHUB_SHA::7}. Unit tests and on-device QA (API 29, 34, 36) passed. Signed with the Ascend key, so it installs over any earlier build without losing data." \
             --target "$GITHUB_SHA"

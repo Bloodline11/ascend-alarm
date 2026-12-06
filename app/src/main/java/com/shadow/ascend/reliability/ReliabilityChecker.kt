@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.Sensor
 import android.hardware.SensorManager
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -30,6 +31,7 @@ enum class CheckId {
     BATTERY,
     BACKGROUND,
     ALARM_AUDIBLE,
+    EARPHONES,
     CAMERA,
     ACTIVITY_RECOGNITION,
     OVERLAY,
@@ -143,13 +145,20 @@ class ReliabilityChecker(
         val dndBlocks = dndBlocksAlarms()
         val audibleDetail = when {
             dndBlocks -> "Do Not Disturb is blocking alarms. Allow alarms in its settings."
-            volume == 0 && s.alarm.forceMaxAlarmVolume -> "Alarm volume is 0. Ascend raises it at ring time, but turn it up to be safe."
-            volume == 0 -> "Alarm volume is 0."
+            volume == 0 -> "Alarm volume is 0. Ascend raises it while ringing, but turn it up so a failure is never silent."
             else -> "Alarm volume is above 0 and Do Not Disturb lets alarms through."
         }
         rows += CheckRow(
             CheckId.ALARM_AUDIBLE, "Alarm can be heard", audibleDetail, !dndBlocks && volume > 0, true,
             Fix.OpenSettings(listOf(Intent(Settings.ACTION_SOUND_SETTINGS), Intent(Settings.ACTION_SETTINGS))),
+        )
+
+        val outputs = externalOutputs()
+        rows += CheckRow(
+            CheckId.EARPHONES, "Headphones and Bluetooth",
+            if (outputs.isEmpty()) "Nothing connected. The alarm will play from the phone speaker." else "${outputs.joinToString()} connected. Disconnect it before sleeping so the alarm uses the speaker.",
+            outputs.isEmpty(), true,
+            Fix.OpenSettings(listOf(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), Intent(Settings.ACTION_SOUND_SETTINGS))),
         )
 
         rows += CheckRow(
@@ -187,6 +196,24 @@ class ReliabilityChecker(
             armedOk, true, Fix.Rearm,
         )
         return rows
+    }
+
+    /** Names of earphone, headset or Bluetooth outputs currently connected (empty when only the speaker is). */
+    fun externalOutputs(): List<String> {
+        val audio = context.getSystemService(AudioManager::class.java) ?: return emptyList()
+        return runCatching {
+            audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS).mapNotNull { d ->
+                when (d.type) {
+                    AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET -> "Wired headphones"
+                    AudioDeviceInfo.TYPE_USB_HEADSET -> "USB headset"
+                    AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO -> "Bluetooth"
+                    AudioDeviceInfo.TYPE_HEARING_AID -> "Hearing aid"
+                    else -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        (d.type == AudioDeviceInfo.TYPE_BLE_HEADSET || d.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)
+                    ) "Bluetooth LE" else null
+                }
+            }.distinct()
+        }.getOrDefault(emptyList())
     }
 
     private fun dndBlocksAlarms(): Boolean {

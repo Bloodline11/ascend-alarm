@@ -6,6 +6,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.RingtoneManager
+import com.shadow.ascend.container
 import androidx.core.app.NotificationCompat
 import com.shadow.ascend.R
 import com.shadow.ascend.ui.MainActivity
@@ -19,6 +23,9 @@ object Notifications {
     const val CH_PRE = "ascend_pre_alarm"
     const val CH_BEDTIME = "ascend_bedtime"
     const val CH_STATUS = "ascend_status"
+
+    /** Backup channel: the system itself plays an alarm-stream sound and vibrates, with no help from our service. */
+    const val CH_BACKUP = "ascend_alarm_backup"
 
     const val ID_SERVICE = 1
     const val ID_BEDTIME = 2
@@ -44,9 +51,27 @@ object Notifications {
                 NotificationChannel(CH_BEDTIME, "Bedtime reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "When to go to bed for tomorrow's wake time."
                 },
+                backupChannel(),
                 silent(CH_STATUS, "Status", NotificationManager.IMPORTANCE_LOW, "Background status."),
             ),
         )
+    }
+
+    private fun backupChannel() = NotificationChannel(CH_BACKUP, "Alarm backup", NotificationManager.IMPORTANCE_HIGH).apply {
+        description = "Only used if the ringing service cannot start. The system plays the alarm sound itself."
+        val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+        setSound(
+            sound,
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build(),
+        )
+        enableVibration(true)
+        vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 1200)
+        lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        setBypassDnd(true)
     }
 
     private fun ringScreen(context: Context): PendingIntent = PendingIntent.getActivity(
@@ -126,10 +151,44 @@ object Notifications {
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .build()
 
-    /** Used only if the ringing service could not start: the full-screen intent still opens the ring screen. */
-    fun postRingFallback(context: Context) {
-        val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        runCatching { nm.notify(ID_FALLBACK, ring(context, fellBackAsleep = false)) }
+    /**
+     * High-priority alarm-category notification on [CH_BACKUP]: alarm-stream sound, vibration and a
+     * full-screen intent. Insistent, so the sound repeats until it is cancelled or the ring screen takes over.
+     */
+    fun backupAlarm(context: Context): Notification {
+        val screen = ringScreen(context)
+        return NotificationCompat.Builder(context, CH_BACKUP)
+            .setSmallIcon(R.drawable.ic_stat_ascend)
+            .setContentTitle("Time to rise")
+            .setContentText("Tap to open your alarm")
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioManager.STREAM_ALARM)
+            .setVibrate(longArrayOf(0, 800, 400, 800, 400, 1200))
+            .setFullScreenIntent(screen, true)
+            .setContentIntent(screen)
+            .build()
+            .also { it.flags = it.flags or Notification.FLAG_INSISTENT }
+    }
+
+    /** Used when the ringing service could not start or is not making sound. Returns whether it was posted. */
+    fun postRingFallback(context: Context): Boolean {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        val posted = runCatching { nm.notify(ID_FALLBACK, backupAlarm(context)) }.isSuccess
+        runCatching {
+            val state = context.applicationContext.container.state
+            if (!posted) {
+                state.log("error", "Backup alarm notification could not be posted")
+            } else if (!nm.areNotificationsEnabled()) {
+                state.log("error", "Backup alarm posted but notifications are switched off, so it may be silent")
+            } else {
+                state.log("fallback", "Backup alarm notification posted (system sound and vibration)")
+            }
+        }
+        return posted
     }
 
     fun cancelFallback(context: Context) {

@@ -2,6 +2,8 @@ package com.shadow.ascend.alarm
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.shadow.ascend.container
@@ -31,6 +33,7 @@ object RingController {
         val svc = service
         if (svc != null) {
             svc.requestRefresh()
+            if (context.container.state.session.value?.phase == RingPhase.RINGING) scheduleRingCheck(context)
             return
         }
         val phase = context.container.state.session.value?.phase
@@ -66,14 +69,39 @@ object RingController {
     private const val HANDOFF_WAKE_LOCK_MS = 60_000L
 
     private fun start(context: Context, action: String) {
+        val log = context.container.state
         holdHandoffWakeLock(context)
         try {
             ContextCompat.startForegroundService(context, Intent(context, RingService::class.java).setAction(action))
-        } catch (e: Exception) {
-            // Should not happen from an exact alarm, but if the service cannot start, the
-            // full-screen notification still brings up the ring screen, which starts the service.
-            context.container.state.log("error", "Ring service failed to start: ${e.javaClass.simpleName}")
+            log.log("service", "Ring service start requested ($action)")
+        } catch (e: Throwable) {
+            // ForegroundServiceStartNotAllowedException and friends: the system itself must still make noise.
+            log.log("error", "Ring service failed to start: ${e.javaClass.simpleName} ${e.message}")
             if (action != RingService.ACTION_PRE) Notifications.postRingFallback(context)
         }
+        if (action != RingService.ACTION_PRE) scheduleRingCheck(context)
     }
+
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /** A few seconds after a ring starts, make sure it is really making sound; if not, the backup alarm posts. */
+    fun scheduleRingCheck(context: Context, delayMs: Long = RING_CHECK_MS) {
+        val app = context.applicationContext
+        mainHandler.postDelayed({ checkRinging(app) }, delayMs)
+    }
+
+    /** Returns true if no session needs sound or the service is playing; otherwise posts the backup alarm. */
+    fun checkRinging(context: Context): Boolean {
+        val c = context.container
+        val phase = c.state.session.value?.phase
+        if (phase != RingPhase.RINGING && phase != RingPhase.WAKE_CHECK_ACTIVE) return true
+        val svc = service
+        val ok = svc != null && (phase != RingPhase.RINGING || svc.isPlayingAlarm)
+        if (ok) return true
+        c.state.log("error", "Alarm is not making sound after start (service=${svc != null}), posting the backup alarm")
+        Notifications.postRingFallback(context)
+        return false
+    }
+
+    private const val RING_CHECK_MS = 8_000L
 }

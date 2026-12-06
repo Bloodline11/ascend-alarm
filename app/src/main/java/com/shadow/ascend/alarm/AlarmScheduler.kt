@@ -40,7 +40,7 @@ class AlarmScheduler(
             RisePlanner.nextAlarm(now, s.plan, s.overrides, state.progress.value, state.handledDays())
         }
         if (slot == null) {
-            listOf(AlarmKind.MAIN, AlarmKind.PRE, AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2).forEach(::cancel)
+            listOf(AlarmKind.MAIN, AlarmKind.MAIN_BACKUP, AlarmKind.PRE, AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2).forEach(::cancel)
             if (state.armed.value != null) state.log("armed", "No alarm scheduled ($reason)")
             state.setArmed(null)
             return null
@@ -50,6 +50,7 @@ class AlarmScheduler(
         val previous = state.armed.value
 
         armAlarmClock(AlarmKind.MAIN, triggerMs, slot.epochDay)
+        armExact(AlarmKind.MAIN_BACKUP, triggerMs + MAIN_BACKUP_AFTER_MS, slot.epochDay)
 
         val preMs = triggerMs - s.alarm.safePreAlarmMinutes * 60_000L
         if (s.alarm.preAlarmEnabled && preMs > nowMs) armExact(AlarmKind.PRE, preMs, slot.epochDay) else cancel(AlarmKind.PRE)
@@ -75,6 +76,7 @@ class AlarmScheduler(
     /** A real alarm clock: Doze-proof, never deferred, shows the alarm icon. */
     fun armAlarmClock(kind: AlarmKind, atMs: Long, epochDay: Long) {
         val operation = operation(kind, epochDay, 0)
+        state.log("arm", "Arming $kind for ${java.time.Instant.ofEpochMilli(atMs).atZone(java.time.ZoneId.systemDefault()).toLocalTime().withNano(0)} (exact allowed=${canScheduleExact()})")
         val show = PendingIntent.getActivity(
             context,
             kind.requestCode,
@@ -92,7 +94,11 @@ class AlarmScheduler(
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMs, operation)
             state.log("degraded", "Exact alarm refused for $kind: ${e.message}")
         }
+        if (!isArmed(kind)) state.log("error", "$kind was not registered with the system")
     }
+
+    /** Public so a test alarm can add its independent second alarm. */
+    fun armBackup(kind: AlarmKind, atMs: Long, epochDay: Long) = armExact(kind, atMs, epochDay)
 
     /**
      * While ringing, a hidden exact alarm sits [RESCUE_AFTER_MS] ahead and every heartbeat pushes it
@@ -138,6 +144,8 @@ class AlarmScheduler(
 
     companion object {
         const val RESCUE_AFTER_MS = 120_000L
+        const val MAIN_BACKUP_AFTER_MS = 45_000L
+        const val TEST_BACKUP_AFTER_MS = 5_000L
     }
 
     private fun operation(kind: AlarmKind, epochDay: Long, lead: Int): PendingIntent = PendingIntent.getBroadcast(

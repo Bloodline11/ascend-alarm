@@ -159,6 +159,14 @@ object Samples {
         test = TestStatus.Idle,
         nowMs = now.toInstant().toEpochMilli(),
         onboarding = onboarding,
+        log = listOf(
+            "6 Dec 07:44:58  arm: Arming TEST for 07:47:00 (exact allowed=true)",
+            "6 Dec 07:47:00  fire: Alarm received: TEST",
+            "6 Dec 07:47:00  service: Ring service start requested (com.shadow.ascend.ring.SYNC)",
+            "6 Dec 07:47:00  service: startForeground ok (type 1073741824)",
+            "6 Dec 07:47:01  player: Playing tone_deep_sleeper (playing=true)",
+            "6 Dec 07:47:01  screen: Ring screen shown",
+        ),
     )
 
     val morning = MorningSnapshot(

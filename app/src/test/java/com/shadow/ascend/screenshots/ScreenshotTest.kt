@@ -64,8 +64,8 @@ class ScreenshotTest {
 
     @Test fun reliability() = shot("07_reliability") { Screens.reliability() }
 
-    @Config(qualifiers = "w360dp-h1700dp-xhdpi")
-    @Test fun reliabilityFull() = shot("07b_reliability_full") { Screens.reliability() }
+    @Config(qualifiers = "w360dp-h2600dp-xhdpi")
+     @Test fun reliabilityFull() = shot("07b_reliability_full") { Screens.reliability() }
 
     @Test fun reliabilityOnboarding() = shot("07c_reliability_onboarding") { Screens.reliabilityOnboarding() }
 
@@ -74,7 +74,7 @@ class ScreenshotTest {
     @Config(qualifiers = "w360dp-h1600dp-xhdpi")
     @Test fun planTabFull() = shot("08b_plan_tab_full") { Screens.planTab() }
 
-    @Config(qualifiers = "w360dp-h2600dp-xhdpi")
+    @Config(qualifiers = "w360dp-h4400dp-xhdpi")
     @Test fun alarmDetailFull() = shot("09_alarm_detail_full") { Screens.alarmDetail() }
 
     @Test fun missionAdd() = shot("09b_mission_add") { Screens.missionAdd() }

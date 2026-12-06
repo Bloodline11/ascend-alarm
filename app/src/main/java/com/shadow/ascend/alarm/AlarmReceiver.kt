@@ -16,7 +16,14 @@ class AlarmReceiver : BroadcastReceiver() {
                 val kind = intent.getStringExtra(EXTRA_KIND)
                     ?.let { runCatching { AlarmKind.valueOf(it) }.getOrNull() } ?: return
                 val day = intent.getLongExtra(EXTRA_DAY, LocalDate.now().toEpochDay())
-                c.wakeFlow.onAlarmFired(kind, day, intent.getIntExtra(EXTRA_LEAD, 0))
+                c.state.log("fire", "Alarm received: $kind")
+                try {
+                    c.wakeFlow.onAlarmFired(kind, day, intent.getIntExtra(EXTRA_LEAD, 0))
+                } catch (t: Throwable) {
+                    c.state.log("error", "Handling $kind threw ${t.javaClass.simpleName}: ${t.message}")
+                    // Whatever broke, a real alarm must still make noise.
+                    if (kind == AlarmKind.MAIN || kind == AlarmKind.TEST || kind == AlarmKind.SNOOZE) Notifications.postRingFallback(context)
+                }
             }
             ACTION_AWAKE -> c.wakeFlow.passWakeCheck()
             // The user swiped the ringing notification away: put it straight back.
