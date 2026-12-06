@@ -10,7 +10,13 @@ val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "com.shadow.ascend"
-    compileSdk = 36
+    // The current AndroidX/Compose stack requires compiling against API 37.1. This only changes
+    // which APIs are visible at compile time; runtime behaviour follows targetSdk (36).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.shadow.ascend"
