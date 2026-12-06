@@ -1,0 +1,20 @@
+name: discover
+on: [push]
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          g() { echo "$1: $(curl -s https://dl.google.com/dl/android/maven2/$2/maven-metadata.xml | grep -oE '<version>[^<]+' | sed 's/<version>//' | tail -6 | tr '\n' ' ')"; }
+          g runner androidx/test/runner
+          g rules androidx/test/rules
+          g core androidx/test/core
+          g extjunit androidx/test/ext/junit
+          g uiautomator androidx/test/uiautomator/uiautomator
+          g espresso androidx/test/espresso/espresso-core
+          g orchestrator androidx/test/orchestrator
+          g roomplugin androidx/room/room-gradle-plugin
+          g roomtesting androidx/room/room-testing
+          g worktesting androidx/work/work-testing
+          echo "emulator runner:"; curl -s https://api.github.com/repos/ReactiveCircus/android-emulator-runner/releases/latest | grep tag_name
+          sdkmanager --list 2>/dev/null | grep -E "system-images;android-(29|34|35|36)[^;]*;google_apis;x86_64" | head; ls $ANDROID_HOME/platforms || true
