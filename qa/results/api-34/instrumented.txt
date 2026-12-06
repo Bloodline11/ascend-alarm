@@ -10,18 +10,9 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
-	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
-
-INSTRUMENTATION_STATUS: stream=
-Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
-	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
-
+INSTRUMENTATION_STATUS: stream=.
 INSTRUMENTATION_STATUS: test=realAlarmRingsThroughDeepDozeOverTheLockScreen
-INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RingFlowTest
 INSTRUMENTATION_STATUS: current=2
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -134,9 +125,24 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=9
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@84b7a30>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.bootCompletedReArmsLostAlarms(SchedulingTest.kt:68)
+
+INSTRUMENTATION_STATUS: stream=
+Error in bootCompletedReArmsLostAlarms(com.shadow.ascend.qa.SchedulingTest):
+java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@84b7a30>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.bootCompletedReArmsLostAlarms(SchedulingTest.kt:68)
+
 INSTRUMENTATION_STATUS: test=bootCompletedReArmsLostAlarms
-INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=10
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -162,9 +168,20 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=11
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Timed out after 20000ms waiting for: alarm re-armed for 07:00 New York time. session=null seq=null service=false interactive=true keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
+	at com.shadow.ascend.qa.SchedulingTest.realTimeZoneChangeReArmsAtTheSameWallClockTime(SchedulingTest.kt:108)
+
+INSTRUMENTATION_STATUS: stream=
+Error in realTimeZoneChangeReArmsAtTheSameWallClockTime(com.shadow.ascend.qa.SchedulingTest):
+java.lang.AssertionError: Timed out after 20000ms waiting for: alarm re-armed for 07:00 New York time. session=null seq=null service=false interactive=true keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
+	at com.shadow.ascend.qa.SchedulingTest.realTimeZoneChangeReArmsAtTheSameWallClockTime(SchedulingTest.kt:108)
+
 INSTRUMENTATION_STATUS: test=realTimeZoneChangeReArmsAtTheSameWallClockTime
-INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=12
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -176,9 +193,24 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=12
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@49965bc>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.noAlarmBeforeThePlanIsSaved(SchedulingTest.kt:60)
+
+INSTRUMENTATION_STATUS: stream=
+Error in noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest):
+java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@49965bc>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.noAlarmBeforeThePlanIsSaved(SchedulingTest.kt:60)
+
 INSTRUMENTATION_STATUS: test=noAlarmBeforeThePlanIsSaved
-INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=13
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -237,15 +269,30 @@ INSTRUMENTATION_STATUS: test=packageReplacedReArms
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 71.181
-There was 1 failure:
-1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
-	at org.junit.Assert.assertEquals(Assert.java:117)
-	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
+Time: 194.43
+There were 3 failures:
+1) bootCompletedReArmsLostAlarms(com.shadow.ascend.qa.SchedulingTest)
+java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@84b7a30>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.bootCompletedReArmsLostAlarms(SchedulingTest.kt:68)
+2) realTimeZoneChangeReArmsAtTheSameWallClockTime(com.shadow.ascend.qa.SchedulingTest)
+java.lang.AssertionError: Timed out after 20000ms waiting for: alarm re-armed for 07:00 New York time. session=null seq=null service=false interactive=true keyguard=true sdk=34
+	at org.junit.Assert.fail(Assert.java:89)
+	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
+	at com.shadow.ascend.qa.SchedulingTest.realTimeZoneChangeReArmsAtTheSameWallClockTime(SchedulingTest.kt:108)
+3) noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest)
+java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@49965bc>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.noAlarmBeforeThePlanIsSaved(SchedulingTest.kt:60)
 
 FAILURES!!!
-Tests run: 16,  Failures: 1
+Tests run: 16,  Failures: 3
 
 
 INSTRUMENTATION_CODE: -1

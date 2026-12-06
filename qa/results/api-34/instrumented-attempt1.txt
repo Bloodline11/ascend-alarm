@@ -10,13 +10,13 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.RealAlarmDozeTest
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+INSTRUMENTATION_STATUS: stack=org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
 	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
 
 INSTRUMENTATION_STATUS: stream=
 Error in realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest):
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
 	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
 
@@ -176,9 +176,24 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=12
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=16
-INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@a0679de>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.noAlarmBeforeThePlanIsSaved(SchedulingTest.kt:60)
+
+INSTRUMENTATION_STATUS: stream=
+Error in noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest):
+java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@a0679de>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.noAlarmBeforeThePlanIsSaved(SchedulingTest.kt:60)
+
 INSTRUMENTATION_STATUS: test=noAlarmBeforeThePlanIsSaved
-INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_STATUS: class=com.shadow.ascend.qa.SchedulingTest
 INSTRUMENTATION_STATUS: current=13
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
@@ -237,15 +252,22 @@ INSTRUMENTATION_STATUS: test=packageReplacedReArms
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 78.163
-There was 1 failure:
+Time: 89.206
+There were 2 failures:
 1) realAlarmRingsThroughDeepDozeOverTheLockScreen(com.shadow.ascend.qa.RealAlarmDozeTest)
-org.junit.ComparisonFailure: still in deep Doze after arming expected:<[IDL]E> but was:<[ACTIV]E>
+org.junit.ComparisonFailure: still in deep Doze after arming expected:<I[DL]E> but was:<I[NACTIV]E>
 	at org.junit.Assert.assertEquals(Assert.java:117)
 	at com.shadow.ascend.qa.RealAlarmDozeTest.realAlarmRingsThroughDeepDozeOverTheLockScreen(RealAlarmDozeTest.kt:51)
+2) noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest)
+java.lang.AssertionError: expected null, but was:<android.app.AlarmManager$AlarmClockInfo@a0679de>
+	at org.junit.Assert.fail(Assert.java:89)
+	at org.junit.Assert.failNotNull(Assert.java:756)
+	at org.junit.Assert.assertNull(Assert.java:738)
+	at org.junit.Assert.assertNull(Assert.java:748)
+	at com.shadow.ascend.qa.SchedulingTest.noAlarmBeforeThePlanIsSaved(SchedulingTest.kt:60)
 
 FAILURES!!!
-Tests run: 16,  Failures: 1
+Tests run: 16,  Failures: 2
 
 
 INSTRUMENTATION_CODE: -1
