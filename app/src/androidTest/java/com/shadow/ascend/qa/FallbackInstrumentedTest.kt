@@ -40,6 +40,7 @@ class FallbackInstrumentedTest {
     }
 
     @Test fun everyStepOfARingIsInTheLastAlarmLog() {
+        c.scheduler.scheduleNext("qa")
         Qa.fire(AlarmKind.MAIN)
         Qa.assertRinging(expectLocked = false, label = "log")
         val text = c.state.recentLog(80).joinToString("\n") { "${it.type}: ${it.message}" }
