@@ -1,60 +1,60 @@
-12-06 15:14:10.746  4213  4695 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 15:14:10.827  4213  4695 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 15:14:11.405  4213  4695 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 15:14:11.742  4213  4695 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 15:14:11.785  4213  4695 I TestRunner: finished: realTimeZoneChangeReArmsAtTheSameWallClockTime(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.795  4213  4695 I TestRunner: started: noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.834  4213  4695 I TestRunner: finished: noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.840  4213  4695 I TestRunner: started: schedulingSetsTheSystemAlarmClock(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.891  4213  4695 I TestRunner: finished: schedulingSetsTheSystemAlarmClock(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.903  4213  4695 I TestRunner: started: lockedBootCompletedReArmsBeforeUnlock(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.954  4213  4695 I TestRunner: finished: lockedBootCompletedReArmsBeforeUnlock(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.956  4213  4695 I TestRunner: started: exactAlarmsAreAllowed(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.990  4213  4695 I TestRunner: finished: exactAlarmsAreAllowed(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:11.992  4213  4695 I TestRunner: started: packageReplacedReArms(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:12.054  4213  4695 I TestRunner: finished: packageReplacedReArms(com.shadow.ascend.qa.SchedulingTest)
-12-06 15:14:12.095  1905  3424 I ActivityManager: Force stopping com.shadow.ascend appid=10146 user=0: finished inst
-12-06 15:14:12.095  1905  3424 I ActivityManager: Killing 4213:com.shadow.ascend/u0a146 (adj 0): stop com.shadow.ascend
-12-06 15:14:13.315  1905  2465 I ActivityManager: Force stopping com.shadow.ascend appid=10146 user=0: start instr
-12-06 15:14:13.327  1905  1932 I ActivityManager: Start proc 7395:com.shadow.ascend/u0a146 for added application com.shadow.ascend
-12-06 15:14:13.349  7395  7395 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.shadow.ascend]: x86_64, null instrumentation[com.shadow.ascend.test]: null, null
-12-06 15:14:13.352  7395  7395 W m.shadow.ascen: ClassLoaderContext classpath size mismatch. expected=0, found=5 (PCL[] | PCL[/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes5.dex*3601693215])
-12-06 15:14:13.352  7395  7395 W m.shadow.ascen: Found duplicate classes, falling back to extracting from APK : /data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk
-12-06 15:14:13.352  7395  7395 W m.shadow.ascen: Found duplicated class when checking oat files: 'Landroid/accessibilityservice/AccessibilityService$TakeScreenshotCallback;' in /data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes13.dex and /data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes5.dex
-12-06 15:14:14.094  7395  7395 W m.shadow.ascen: ClassLoaderContext parent mismatch.  (PCL[] | PCL[];PCL[/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes5.dex*3601693215:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk*1564840300:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes2.dex*1009659721:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes3.dex*3934771626:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes4.dex*647748421:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes5.dex*2099747053:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes6.dex*1170581587:/data/app/com.shadow.asc
-12-06 15:14:14.095  7395  7395 W m.shadow.ascen: Found duplicate classes, falling back to extracting from APK : /data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk
-12-06 15:14:14.095  7395  7395 W m.shadow.ascen: Found duplicated class when checking oat files: 'Landroid/accessibilityservice/AccessibilityService$TakeScreenshotCallback;' in /data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes5.dex and /data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk!classes13.dex
-12-06 15:14:14.118  7395  7395 W m.shadow.ascen: ClassLoaderContext classpath size mismatch. expected=0, found=5 (PCL[] | PCL[/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes5.dex*3601693215];PCL[/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-ttk7QRWxuZdx_Zwt73o7fQ==/base.apk!classes5.dex*3601693215:/data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.a
-12-06 15:14:14.118  7395  7395 W m.shadow.ascen: Found duplicate classes, falling back to extracting from APK : /data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk
-12-06 15:14:14.118  7395  7395 W m.shadow.ascen: Found duplicated class when checking oat files: 'L_COROUTINE/ArtificialStackFrames;' in /data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk and /data/app/com.shadow.ascend-NbPTBEiPckml7XfiLQ8agA==/base.apk
-12-06 15:14:14.843  7395  7395 I AndroidJUnitRunner: newApplication com.shadow.ascend.AscendApp
-12-06 15:14:15.236  7395  7417 I TestRunner: started: seedRealAlarm(com.shadow.ascend.e2e.E2eSeed)
-12-06 15:14:15.265  7395  7417 I TestRunner: finished: seedRealAlarm(com.shadow.ascend.e2e.E2eSeed)
-12-06 15:14:15.269  1905  3428 I ActivityManager: Force stopping com.shadow.ascend appid=10146 user=0: finished inst
-12-06 15:14:15.269  1905  3428 I ActivityManager: Killing 7395:com.shadow.ascend/u0a146 (adj 0): stop com.shadow.ascend
-12-06 15:14:18.918  1905  1932 I ActivityManager: Start proc 7518:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.SystemEventReceiver}
-12-06 15:14:22.134  1905  3429 I ActivityManager: Killing 7518:com.shadow.ascend/u0a146 (adj 905): kill background
-12-06 15:14:42.474  1905  3427 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.car.CarService in 1000ms
-12-06 15:18:00.018  1905  1932 I ActivityManager: Start proc 8238:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.AlarmReceiver}
-12-06 15:18:00.221  1905  2004 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/8238 clientId=android.media.AudioManager@c6a17decom.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda0@25fdbf callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
-12-06 15:18:00.259  1905  3430 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-06 15:18:00.260  1905  3430 W ActivityTaskManager: Background activity start for com.shadow.ascend allowed because SYSTEM_ALERT_WINDOW permission is granted.
-12-06 15:18:00.311  1905  2954 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-06 15:18:00.300  8238  8238 W RenderThread: type=1400 audit(0.0:119): avc: denied { write } for name="property_service" dev="tmpfs" ino=6844 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
-12-06 15:18:01.293  1905  1930 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s32ms
-12-06 15:18:02.680  8323  8323 W kill    : type=1400 audit(0.0:128): avc: denied { sigkill } for scontext=u:r:runas_app:s0:c146,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tclass=process permissive=0 app=com.shadow.ascend
-12-06 15:18:05.438  8238  8421 D ProfileInstaller: Installing profile for com.shadow.ascend
-12-06 15:18:07.093  1905  1998 W InputDispatcher: channel '4d009f2 com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
-12-06 15:18:07.094  1905  1998 E InputDispatcher: channel '4d009f2 com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
-12-06 15:18:07.102  1905  2004 I ActivityManager: Process com.shadow.ascend (pid 8238) has died: fore TOP 
-12-06 15:18:07.103  1905  3430 I WindowManager: WIN DEATH: Window{4d009f2 u0 com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity}
-12-06 15:18:07.103  1905  3430 W InputDispatcher: Attempted to unregister already unregistered input channel '4d009f2 com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity (server)'
-12-06 15:18:07.109  1905  2004 W ActivityManager: Scheduling restart of crashed service com.shadow.ascend/.alarm.RingService in 1000ms
-12-06 15:18:07.109  1905  2004 W ActivityTaskManager: Force removing ActivityRecord{a713ac7 u0 com.shadow.ascend/.ui.ring.RingActivity t15}: app died, no saved state
-12-06 15:18:08.124  1905  1932 I ActivityManager: Start proc 8444:com.shadow.ascend/u0a146 for service {com.shadow.ascend/com.shadow.ascend.alarm.RingService}
-12-06 15:18:08.258  1905  3728 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-06 15:18:08.412  1905  2946 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/8444 clientId=android.media.AudioManager@efcb2f4com.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda0@cd6ba1d callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
-12-06 15:18:08.428  1905  3728 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-06 15:18:08.460  8444  8444 W RenderThread: type=1400 audit(0.0:129): avc: denied { write } for name="property_service" dev="tmpfs" ino=6844 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
-12-06 15:18:09.375  1905  1930 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s116ms
-12-06 15:18:14.283  8444  8549 D ProfileInstaller: Installing profile for com.shadow.ascend
+12-06 15:25:27.823  4358  4713 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 15:25:27.934  4358  4713 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 15:25:28.800  1919  2923 W ActivityManager: Scheduling restart of crashed service com.google.android.gms/.car.CarService in 1000ms
+12-06 15:25:29.019  4358  4713 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 15:25:29.333  4358  4713 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-06 15:25:29.363  4358  4713 I TestRunner: finished: realTimeZoneChangeReArmsAtTheSameWallClockTime(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.365  4358  4713 I TestRunner: started: noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.405  4358  4713 I TestRunner: finished: noAlarmBeforeThePlanIsSaved(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.410  4358  4713 I TestRunner: started: schedulingSetsTheSystemAlarmClock(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.472  4358  4713 I TestRunner: finished: schedulingSetsTheSystemAlarmClock(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.478  4358  4713 I TestRunner: started: lockedBootCompletedReArmsBeforeUnlock(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.606  4358  4713 I TestRunner: finished: lockedBootCompletedReArmsBeforeUnlock(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.608  4358  4713 I TestRunner: started: exactAlarmsAreAllowed(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.644  4358  4713 I TestRunner: finished: exactAlarmsAreAllowed(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.655  4358  4713 I TestRunner: started: packageReplacedReArms(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.727  4358  4713 I TestRunner: finished: packageReplacedReArms(com.shadow.ascend.qa.SchedulingTest)
+12-06 15:25:29.735  1919  3653 I ActivityManager: Force stopping com.shadow.ascend appid=10146 user=0: finished inst
+12-06 15:25:29.736  1919  3653 I ActivityManager: Killing 4358:com.shadow.ascend/u0a146 (adj 0): stop com.shadow.ascend
+12-06 15:25:31.011  1919  2324 I ActivityManager: Force stopping com.shadow.ascend appid=10146 user=0: start instr
+12-06 15:25:31.023  1919  1946 I ActivityManager: Start proc 7204:com.shadow.ascend/u0a146 for added application com.shadow.ascend
+12-06 15:25:31.050  7204  7204 W ActivityThread: Package uses different ABI(s) than its instrumentation: package[com.shadow.ascend]: x86_64, null instrumentation[com.shadow.ascend.test]: null, null
+12-06 15:25:31.052  7204  7204 W m.shadow.ascen: ClassLoaderContext classpath size mismatch. expected=0, found=5 (PCL[] | PCL[/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes5.dex*3601693215])
+12-06 15:25:31.052  7204  7204 W m.shadow.ascen: Found duplicate classes, falling back to extracting from APK : /data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk
+12-06 15:25:31.052  7204  7204 W m.shadow.ascen: Found duplicated class when checking oat files: 'Landroid/accessibilityservice/AccessibilityService$TakeScreenshotCallback;' in /data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes13.dex and /data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes5.dex
+12-06 15:25:31.795  7204  7204 W m.shadow.ascen: ClassLoaderContext parent mismatch.  (PCL[] | PCL[];PCL[/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes5.dex*3601693215:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk*1564840300:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes2.dex*1009659721:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes3.dex*3934771626:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes4.dex*647748421:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes5.dex*2099747053:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes6.dex*1170581587:/data/app/com.shadow.asc
+12-06 15:25:31.795  7204  7204 W m.shadow.ascen: Found duplicate classes, falling back to extracting from APK : /data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk
+12-06 15:25:31.795  7204  7204 W m.shadow.ascen: Found duplicated class when checking oat files: 'Landroid/accessibilityservice/AccessibilityService$TakeScreenshotCallback;' in /data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes5.dex and /data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk!classes13.dex
+12-06 15:25:31.818  7204  7204 W m.shadow.ascen: ClassLoaderContext classpath size mismatch. expected=0, found=5 (PCL[] | PCL[/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes5.dex*3601693215];PCL[/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk*4077489677:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes2.dex*1583963055:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes3.dex*953929726:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes4.dex*3441946461:/data/app/com.shadow.ascend.test-fJivpTCyidxshvhrQNG8nQ==/base.apk!classes5.dex*3601693215:/data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.a
+12-06 15:25:31.819  7204  7204 W m.shadow.ascen: Found duplicate classes, falling back to extracting from APK : /data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk
+12-06 15:25:31.819  7204  7204 W m.shadow.ascen: Found duplicated class when checking oat files: 'L_COROUTINE/ArtificialStackFrames;' in /data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk and /data/app/com.shadow.ascend-WtkXRL456SlPT274cml-Sg==/base.apk
+12-06 15:25:32.576  7204  7204 I AndroidJUnitRunner: newApplication com.shadow.ascend.AscendApp
+12-06 15:25:33.008  7204  7225 I TestRunner: started: seedRealAlarm(com.shadow.ascend.e2e.E2eSeed)
+12-06 15:25:33.042  7204  7225 I TestRunner: finished: seedRealAlarm(com.shadow.ascend.e2e.E2eSeed)
+12-06 15:25:33.045  1919  3653 I ActivityManager: Force stopping com.shadow.ascend appid=10146 user=0: finished inst
+12-06 15:25:33.045  1919  3653 I ActivityManager: Killing 7204:com.shadow.ascend/u0a146 (adj 0): stop com.shadow.ascend
+12-06 15:25:36.652  1919  1946 I ActivityManager: Start proc 7276:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.SystemEventReceiver}
+12-06 15:25:39.900  1919  3653 I ActivityManager: Killing 7276:com.shadow.ascend/u0a146 (adj 905): kill background
+12-06 15:29:00.013  1919  1946 I ActivityManager: Start proc 7934:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.AlarmReceiver}
+12-06 15:29:00.200  1919  3313 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/7934 clientId=android.media.AudioManager@5e1218ccom.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda0@75c20d5 callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
+12-06 15:29:00.213  1919  2943 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-06 15:29:00.213  1919  2943 W ActivityTaskManager: Background activity start for com.shadow.ascend allowed because SYSTEM_ALERT_WINDOW permission is granted.
+12-06 15:29:00.260  7934  7934 W RenderThread: type=1400 audit(0.0:111): avc: denied { write } for name="property_service" dev="tmpfs" ino=7284 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
+12-06 15:29:00.356  1919  2923 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-06 15:29:01.317  1919  1944 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s104ms
+12-06 15:29:01.840  8015  8015 W kill    : type=1400 audit(0.0:120): avc: denied { sigkill } for scontext=u:r:runas_app:s0:c146,c256,c512,c768 tcontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tclass=process permissive=0 app=com.shadow.ascend
+12-06 15:29:05.605  7934  8228 D ProfileInstaller: Installing profile for com.shadow.ascend
+12-06 15:29:06.230  1919  2007 W InputDispatcher: channel '4fc33fc com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity (server)' ~ Consumer closed input channel or an error occurred.  events=0x9
+12-06 15:29:06.230  1919  2007 E InputDispatcher: channel '4fc33fc com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity (server)' ~ Channel is unrecoverably broken and will be disposed!
+12-06 15:29:06.236  1919  2798 I WindowManager: WIN DEATH: Window{4fc33fc u0 com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity}
+12-06 15:29:06.236  1919  2798 W InputDispatcher: Attempted to unregister already unregistered input channel '4fc33fc com.shadow.ascend/com.shadow.ascend.ui.ring.RingActivity (server)'
+12-06 15:29:06.248  1919  1935 I ActivityManager: Process com.shadow.ascend (pid 7934) has died: fore TOP 
+12-06 15:29:06.249  1919  1935 W ActivityManager: Scheduling restart of crashed service com.shadow.ascend/.alarm.RingService in 1000ms
+12-06 15:29:06.252  1919  1935 W ActivityTaskManager: Force removing ActivityRecord{8e0135b u0 com.shadow.ascend/.ui.ring.RingActivity t14}: app died, no saved state
+12-06 15:29:07.261  1919  1946 I ActivityManager: Start proc 8245:com.shadow.ascend/u0a146 for service {com.shadow.ascend/com.shadow.ascend.alarm.RingService}
+12-06 15:29:07.391  1919  3651 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-06 15:29:07.469  1919  1935 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/8245 clientId=android.media.AudioManager@a76e192com.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda0@644b763 callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
+12-06 15:29:07.486  1919  1935 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-06 15:29:07.510  8245  8245 W RenderThread: type=1400 audit(0.0:121): avc: denied { write } for name="property_service" dev="tmpfs" ino=7284 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
+12-06 15:29:08.520  1919  1944 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s113ms
+12-06 15:29:13.271  8245  8348 D ProfileInstaller: Installing profile for com.shadow.ascend
