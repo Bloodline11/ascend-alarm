@@ -4,7 +4,7 @@
 OK (17 tests)
 [36] PASS  instrumented suite
 OK (1 test)
-[36] INFO  e2e alarm saved for 11:37:00 UTC (not armed); app force-stopped by am instrument
+[36] INFO  e2e alarm saved for 11:58:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [36] PASS  deep Doze, screen off
 Broadcast completed: result=0
@@ -17,7 +17,7 @@ Broadcast completed: result=0
 [36] PASS  real alarm: alarm-stream audio playing
 [36] PASS  real alarm: ring screen has focus over the lock screen
 [36] PASS  real alarm: screen turned on
-[36] INFO  killing pid 6087 with SIGKILL
+[36] INFO  killing pid 6323 with SIGKILL
 [36] PASS  process actually died
 [36] PASS  after kill -9: ring service back in the foreground
 [36] INFO  ring back 1s after the kill
