@@ -4,11 +4,11 @@
 OK (17 tests)
 [29] PASS  instrumented suite
 OK (1 test)
-[29] INFO  e2e alarm saved for 17:14:00 UTC (not armed); app force-stopped by am instrument
+[29] INFO  e2e alarm saved for 11:36:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [29] PASS  deep Doze, screen off
 Broadcast completed: result=0
 [29] PASS  boot-style cold start armed an alarm clock
 [29] PASS  still in deep Doze after arming
 [29] PASS  process not running before the alarm (cold start at ring time)
-[29] INFO  waiting up to 255s for the real alarm
+[29] INFO  waiting up to 277s for the real alarm

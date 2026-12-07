@@ -1,23 +1,25 @@
 --------- beginning of main
-12-06 17:09:51.921  3646  4217 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 17:09:52.846  3646  4217 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_01_ringing_lockscreen.png -> 
-12-06 17:09:56.876  3646  4217 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 17:09:57.655  3646  4217 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_02_mission.png -> 
-12-06 17:10:01.028  3646  4217 I AscendQA: solving '20 + 17' = 37
-12-06 17:10:01.945  3646  4217 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 17:10:02.899  3646  4217 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_03_morning.png -> 
-12-06 17:10:03.444  3646  4217 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 17:10:04.176  3646  4217 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_04_wake_check.png -> 
-12-06 17:10:33.253  3646  4217 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 17:10:33.986  3646  4217 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_05_rering_after_missed_check.png -> 
-12-06 17:10:34.097  3646  4217 I AscendQA: solving '30 + 24' = 54
-12-06 17:10:45.708  3646  4217 I AscendQA: solving '20 + 31' = 51
-12-06 17:10:46.508  3646  4217 I AscendQA: solving '13 + 41' = 54
-12-06 17:10:47.310  3646  4217 I AscendQA: solving '12 + 18' = 30
-12-06 17:10:50.133  3646  4217 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-06 17:10:50.872  3646  4217 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_06_ringing_after_snooze.png -> 
-12-06 17:10:50.974  3646  4217 I AscendQA: solving '48 + 14' = 62
-12-06 17:10:52.387  3646  4217 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 17:10:52.543  3646  4217 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 17:10:52.835  3646  4217 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-06 17:10:53.132  3646  4217 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-07 11:32:13.166  3663  4127 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-07 11:32:14.142  3663  4127 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_01_ringing_lockscreen.png -> 
+12-07 11:32:17.857  3663  4127 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-07 11:32:20.921  3663  4127 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_02_mission.png -> 
+12-07 11:32:25.304  3663  4127 I AscendQA: solving '38 + 15' = 53
+12-07 11:32:26.593  3663  4127 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-07 11:32:27.477  3663  4127 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_03_morning.png -> 
+12-07 11:32:28.892  3663  4127 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-07 11:32:29.775  3663  4127 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_04_wake_check.png -> 
+12-07 11:33:00.574  3663  4127 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-07 11:33:01.306  3663  4127 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_05_rering_after_missed_check.png -> 
+12-07 11:33:01.432  3663  4127 I AscendQA: solving '44 + 45' = 89
+12-07 11:33:08.091  3663  4127 I AscendQA: solving '3 × 18 + 34' = 88
+12-07 11:33:09.022  3663  4127 I AscendQA: solving '7 × 12 + 21' = 105
+12-07 11:33:20.307  3663  4127 I AscendQA: solving '13 + 35' = 48
+12-07 11:33:21.138  3663  4127 I AscendQA: solving '16 + 37' = 53
+12-07 11:33:21.984  3663  4127 I AscendQA: solving '37 + 14' = 51
+12-07 11:33:24.902  3663  4127 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-07 11:33:25.716  3663  4127 I AscendQA: $ screencap -p /data/local/tmp/qa/api34_06_ringing_after_snooze.png -> 
+12-07 11:33:25.934  3663  4127 I AscendQA: solving '31 + 30' = 61
+12-07 11:33:27.538  3663  4127 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-07 11:33:27.791  3663  4127 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-07 11:33:28.089  3663  4127 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-07 11:33:28.401  3663  4127 I AscendQA: $ settings put global auto_time_zone 0 -> 

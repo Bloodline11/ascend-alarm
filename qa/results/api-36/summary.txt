@@ -4,23 +4,23 @@
 OK (17 tests)
 [36] PASS  instrumented suite
 OK (1 test)
-[36] INFO  e2e alarm saved for 17:15:00 UTC (not armed); app force-stopped by am instrument
+[36] INFO  e2e alarm saved for 11:37:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [36] PASS  deep Doze, screen off
 Broadcast completed: result=0
 [36] PASS  boot-style cold start armed an alarm clock
 [36] PASS  still in deep Doze after arming
 [36] PASS  process not running before the alarm (cold start at ring time)
-[36] INFO  waiting up to 291s for the real alarm
+[36] INFO  waiting up to 290s for the real alarm
 [36] PASS  real alarm: ring service foreground (Doze, locked, cold process)
-[36] INFO  service seen 0s after the scheduled time
+[36] INFO  service seen 1s after the scheduled time
 [36] PASS  real alarm: alarm-stream audio playing
 [36] PASS  real alarm: ring screen has focus over the lock screen
 [36] PASS  real alarm: screen turned on
-[36] INFO  killing pid 6216 with SIGKILL
+[36] INFO  killing pid 6087 with SIGKILL
 [36] PASS  process actually died
 [36] PASS  after kill -9: ring service back in the foreground
-[36] INFO  ring back 0s after the kill
+[36] INFO  ring back 1s after the kill
 [36] PASS  after kill -9: alarm audio back
 [36] PASS  after kill -9: ring screen back
 OK (1 test)
