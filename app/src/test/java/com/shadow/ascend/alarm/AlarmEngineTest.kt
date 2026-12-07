@@ -57,6 +57,14 @@ class AlarmEngineTest {
         }
     }
 
+    /** Pretends the check screen has been showing for [agoMs]. */
+    private fun checkShownAgo(agoMs: Long) {
+        c.wakeFlow.markCheckShown()
+        c.state.updateSession { it.copy(checkShownAtMs = System.currentTimeMillis() - agoMs) }
+    }
+
+    private fun oneCheck() = AlarmConfig(preAlarmEnabled = false, bedtimeReminder = false, wakeChecks = 1)
+
     private fun startedServiceAction(): String? {
         val intent: Intent? = shadowOf(app).nextStartedService
         return intent?.takeIf { it.component?.className == RingService::class.java.name }?.action
@@ -123,7 +131,7 @@ class AlarmEngineTest {
     }
 
     @Test fun missedWakeUpCheckRingsAgainAndFailsTheMorning() {
-        onboard()
+        onboard(oneCheck())
         val day = LocalDate.now().toEpochDay()
         c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
         c.wakeFlow.completeMission()
@@ -138,7 +146,8 @@ class AlarmEngineTest {
         assertTrue(ringing.wakeCheckMissed)
         c.wakeFlow.completeMission()
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
-        c.wakeFlow.passWakeCheck()
+        checkShownAgo(6_000L)
+        assertTrue(c.wakeFlow.passWakeCheck())
         assertNull(c.state.session.value)
         assertEquals(WakeOutcome.FAIL, c.state.ledger.value.single { it.epochDay == day }.outcome)
     }
@@ -213,7 +222,7 @@ class AlarmEngineTest {
     }
 
     @Test fun rescueAlarmIsArmedOnlyWhileRinging() {
-        onboard()
+        onboard(oneCheck())
         val day = LocalDate.now().toEpochDay()
         c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
         assertTrue(c.scheduler.isArmed(AlarmKind.RESCUE))
@@ -221,6 +230,7 @@ class AlarmEngineTest {
         assertFalse(c.scheduler.isArmed(AlarmKind.RESCUE))
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
         assertTrue(c.scheduler.isArmed(AlarmKind.RESCUE))
+        checkShownAgo(6_000L)
         c.wakeFlow.passWakeCheck()
         assertFalse(c.scheduler.isArmed(AlarmKind.RESCUE))
     }
@@ -233,5 +243,58 @@ class AlarmEngineTest {
         assertTrue(c.state.session.value!!.killed)
         assertEquals(RingService.ACTION_SYNC, startedServiceAction())
         assertTrue(c.scheduler.isArmed(AlarmKind.RESCUE))
+    }
+
+    @Test fun aCheckCannotBePassedInUnderFiveSeconds() {
+        onboard(oneCheck())
+        val day = LocalDate.now().toEpochDay()
+        c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
+        c.wakeFlow.completeMission()
+        c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
+        assertFalse("never shown", c.wakeFlow.passWakeCheck())
+        c.wakeFlow.markCheckShown()
+        assertFalse("just shown", c.wakeFlow.passWakeCheck())
+        checkShownAgo(4_000L)
+        assertFalse(c.wakeFlow.passWakeCheck())
+        assertEquals(RingPhase.WAKE_CHECK_ACTIVE, c.state.session.value!!.phase)
+        checkShownAgo(5_500L)
+        assertTrue(c.wakeFlow.passWakeCheck())
+        assertNull(c.state.session.value)
+    }
+
+    @Test fun defaultIsTwoChecksTenMinutesApart() {
+        onboard()
+        assertEquals(2, c.settings.current.alarm.safeWakeChecks)
+        val day = LocalDate.now().toEpochDay()
+        c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
+        val t0 = System.currentTimeMillis()
+        c.wakeFlow.completeMission()
+        assertEquals(5 * 60_000L, c.state.session.value!!.nextAtMs!! - t0, 2_000.0)
+        c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
+        checkShownAgo(6_000L)
+        assertTrue(c.wakeFlow.passWakeCheck())
+        val s = c.state.session.value!!
+        assertEquals(RingPhase.WAKE_CHECK_PENDING, s.phase)
+        assertEquals(1, s.wakeChecksPassed)
+        assertEquals(10 * 60_000L, s.nextAtMs!! - System.currentTimeMillis(), 2_000.0)
+        assertNull(s.checkShownAtMs)
+        c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
+        checkShownAgo(6_000L)
+        assertTrue(c.wakeFlow.passWakeCheck())
+        assertNull(c.state.session.value)
+    }
+
+    @Test fun windowCountsFromWhenTheScreenShowed() {
+        val s = session(RingPhase.WAKE_CHECK_ACTIVE, startedAgoMs = 0L, heartbeatAgoMs = 0L)
+        val unshown = com.shadow.ascend.domain.WakeCheckRules.deadlineMs(s, 60)
+        assertEquals(s.phaseStartedAtMs + 80_000L, unshown)
+        assertEquals(1_000_000L + 60_000L, com.shadow.ascend.domain.WakeCheckRules.deadlineMs(s.copy(checkShownAtMs = 1_000_000L), 60))
+    }
+
+    @Test fun oldDefaultOfOneCheckMigratesToTwoUnlessChosen() {
+        assertEquals(2, AlarmConfig(wakeChecks = 1).migrated().wakeChecks)
+        assertEquals(1, AlarmConfig(wakeChecks = 1, wakeChecksUserSet = true).migrated().wakeChecks)
+        assertEquals(3, AlarmConfig(wakeChecks = 3).migrated().wakeChecks)
+        assertEquals(0, AlarmConfig(wakeChecks = 0).migrated().wakeChecks)
     }
 }

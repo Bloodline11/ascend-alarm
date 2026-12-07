@@ -112,37 +112,34 @@ object Notifications {
             .build()
     }
 
-    fun wakeCheck(context: Context, secondsToRespond: Int): Notification {
-        val awake = PendingIntent.getBroadcast(
-            context, 3, Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_AWAKE),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        return NotificationCompat.Builder(context, CH_CHECK)
+    /** Opens the ring screen. Nothing on this notification can pass the check: only the in-app sums can. */
+    fun wakeCheck(context: Context, secondsToRespond: Int): Notification = NotificationCompat.Builder(context, CH_CHECK)
+        .setSmallIcon(R.drawable.ic_stat_ascend)
+        .setContentTitle("Wake-Up Check")
+        .setContentText("Open and solve 2 sums within $secondsToRespond seconds or the alarm rings again")
+        .setCategory(NotificationCompat.CATEGORY_ALARM)
+        .setPriority(NotificationCompat.PRIORITY_MAX)
+        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        .setOngoing(true)
+        .setContentIntent(ringScreen(context))
+        .setFullScreenIntent(ringScreen(context), true)
+        .setDeleteIntent(repost(context, 4))
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .build()
+
+    fun preAlarm(context: Context, ringsAt: LocalTime? = null): Notification {
+        val at = ringsAt?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        return NotificationCompat.Builder(context, CH_PRE)
             .setSmallIcon(R.drawable.ic_stat_ascend)
-            .setContentTitle("Wake-Up Check")
-            .setContentText("Tap within $secondsToRespond seconds or the alarm starts again")
+            .setContentTitle(if (at != null) "Soft wake. Your alarm rings at $at" else "Soft wake. Your alarm rings soon")
+            .setContentText("A gentle tone to ease you awake. This is not your alarm yet.")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .setContentIntent(awake)
-            .setFullScreenIntent(ringScreen(context), true)
-            .addAction(0, "I'm awake", awake)
-            .setDeleteIntent(repost(context, 4))
+            .addAction(0, "Stop soft wake", serviceAction(context, RingService.ACTION_STOP_PRE, 5))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
-
-    fun preAlarm(context: Context): Notification = NotificationCompat.Builder(context, CH_PRE)
-        .setSmallIcon(R.drawable.ic_stat_ascend)
-        .setContentTitle("Pre-alarm")
-        .setContentText("Gentle start. Your main alarm follows soon.")
-        .setCategory(NotificationCompat.CATEGORY_ALARM)
-        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-        .setOngoing(true)
-        .addAction(0, "Stop pre-alarm", serviceAction(context, RingService.ACTION_STOP_PRE, 5))
-        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        .build()
 
     fun working(context: Context): Notification = NotificationCompat.Builder(context, CH_STATUS)
         .setSmallIcon(R.drawable.ic_stat_ascend)

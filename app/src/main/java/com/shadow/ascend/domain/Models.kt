@@ -108,7 +108,9 @@ data class AlarmConfig(
     val vibration: VibrationPattern = VibrationPattern.ESCALATING,
     val maxSnoozes: Int = 1,
     val snoozeMinutes: Int = 7,
-    val wakeChecks: Int = 1,
+    val wakeChecks: Int = 2,
+    /** True once the user changed the number of checks themselves. Lets the old default of 1 move to 2. */
+    val wakeChecksUserSet: Boolean = false,
     val wakeCheckIntervalMinutes: Int = 5,
     val wakeCheckResponseSeconds: Int = 60,
     val soundUri: String? = null,
@@ -123,6 +125,9 @@ data class AlarmConfig(
     /** Loudness boost (+6 dB). Null means the default, which is on. */
     val loudnessBoost: Boolean? = null,
 ) {
+    /** Installs from before the 2-check default: a stored 1 that the user never chose becomes 2. */
+    fun migrated(): AlarmConfig = if (wakeChecks == 1 && !wakeChecksUserSet) copy(wakeChecks = 2) else this
+
     val safeMaxSnoozes: Int get() = maxSnoozes.coerceIn(0, 2)
     val safeSnoozeMinutes: Int get() = snoozeMinutes.coerceIn(5, 9)
     val safeWakeChecks: Int get() = wakeChecks.coerceIn(0, 3)

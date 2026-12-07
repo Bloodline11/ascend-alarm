@@ -27,7 +27,7 @@ class SettingsStore(context: Context) {
     private fun load(): AppSettings {
         val raw = prefs.getString(KEY, null)
         val parsed = raw?.let { runCatching { AscendJson.decodeFromString(AppSettings.serializer(), it) }.getOrNull() }
-        return parsed ?: AppSettings(plan = PlanConfig(startEpochDay = LocalDate.now().toEpochDay()))
+        return parsed?.let { it.copy(alarm = it.alarm.migrated()) } ?: AppSettings(plan = PlanConfig(startEpochDay = LocalDate.now().toEpochDay()))
     }
 
     private companion object {

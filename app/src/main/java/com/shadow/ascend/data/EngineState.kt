@@ -59,6 +59,8 @@ data class RingSession(
     val checklistDone: Int = 0,
     /** The ring was killed at some point this morning (resumed afterwards). Makes it a fail. */
     val killed: Boolean = false,
+    /** When this Wake-Up Check's screen first showed. The response window and the 5 s minimum count from here. */
+    val checkShownAtMs: Long? = null,
 )
 
 /** What scheduleNext() last armed, used for missed-alarm detection and self-heal. */

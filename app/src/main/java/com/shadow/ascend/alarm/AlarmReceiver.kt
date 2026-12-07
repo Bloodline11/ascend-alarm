@@ -25,7 +25,6 @@ class AlarmReceiver : BroadcastReceiver() {
                     if (kind == AlarmKind.MAIN || kind == AlarmKind.TEST || kind == AlarmKind.SNOOZE) Notifications.postRingFallback(context)
                 }
             }
-            ACTION_AWAKE -> c.wakeFlow.passWakeCheck()
             // The user swiped the ringing notification away: put it straight back.
             ACTION_REPOST -> RingController.service?.requestRefresh(repost = true)
         }
@@ -33,7 +32,6 @@ class AlarmReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_FIRE = "com.shadow.ascend.action.ALARM"
-        const val ACTION_AWAKE = "com.shadow.ascend.action.AWAKE"
         const val ACTION_REPOST = "com.shadow.ascend.action.REPOST"
         const val EXTRA_KIND = "kind"
         const val EXTRA_DAY = "day"

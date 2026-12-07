@@ -15,6 +15,7 @@ import com.shadow.ascend.domain.PacingEngine
 import com.shadow.ascend.domain.RisePlanner
 import com.shadow.ascend.domain.Stats
 import com.shadow.ascend.domain.VolumeRamp
+import com.shadow.ascend.domain.WakeCheckRules
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.domain.mission.MissionChainState
 import com.shadow.ascend.ui.alarm.MissionText
@@ -118,7 +119,9 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
 
     fun snoozesLeft(s: RingSession): Int = (c.settings.current.alarm.safeMaxSnoozes - s.snoozesUsed).coerceAtLeast(0)
 
-    fun wakeCheckDeadline(s: RingSession): Long = s.phaseStartedAtMs + c.settings.current.alarm.wakeCheckResponseSeconds.coerceIn(30, 180) * 1000L
+    /** Counts from when the screen showed. Before it is marked, a full window from now. */
+    fun wakeCheckDeadline(s: RingSession, now: Long): Long =
+        WakeCheckRules.deadlineMs(if (s.checkShownAtMs == null) s.copy(checkShownAtMs = now) else s, c.settings.current.alarm.wakeCheckResponseSeconds)
 
     fun wakeCheckSeconds(): Int = c.settings.current.alarm.wakeCheckResponseSeconds.coerceIn(30, 180)
 
@@ -197,7 +200,10 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
         c.wakeFlow.snooze()
     }
 
-    fun passWakeCheck() = c.wakeFlow.passWakeCheck()
+    fun checkShown() = c.wakeFlow.markCheckShown()
+
+    /** False means the answer came in under 5 s and the challenge must start again. */
+    fun passWakeCheck(): Boolean = c.wakeFlow.passWakeCheck()
 
     fun interaction() = RingController.interaction()
 

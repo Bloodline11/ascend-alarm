@@ -101,7 +101,9 @@ class RingFlowTest {
         Qa.startAndSolveMission()
         Qa.waitUntil(10_000, "second Wake-Up Check pending") { Qa.phase() == RingPhase.WAKE_CHECK_PENDING }
         Qa.fire(AlarmKind.WAKE_CHECK)
-        Qa.find(By.pkg(pkg).text("I'm up"), 15_000).click()
+        Qa.waitUntil(15_000, "Wake-Up Check screen shown") { device.hasObject(By.pkg(pkg).text("Still up?")) }
+        Thread.sleep(5_500) // a check cannot be passed in under 5 s
+        repeat(2) { Qa.solveOneMathProblem() }
         Qa.waitUntil(10_000, "morning finished") { c.state.session.value == null }
         val record = c.state.ledger.value.single()
         assertEquals(WakeOutcome.FAIL, record.outcome)

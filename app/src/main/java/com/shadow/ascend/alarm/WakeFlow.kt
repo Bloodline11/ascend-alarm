@@ -12,6 +12,7 @@ import com.shadow.ascend.domain.OutcomeClassifier
 import com.shadow.ascend.domain.PacingEngine
 import com.shadow.ascend.domain.RecoveryPolicy
 import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.domain.WakeCheckRules
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.domain.WakeRecord
 import java.time.Instant
@@ -46,7 +47,7 @@ class WakeFlow(
                 val s = state.session.value
                 if (s != null && s.phase == RingPhase.WAKE_CHECK_PENDING) {
                     state.setSession(
-                        s.copy(phase = RingPhase.WAKE_CHECK_ACTIVE, phaseStartedAtMs = now(), heartbeatAtMs = now(), nextAtMs = null),
+                        s.copy(phase = RingPhase.WAKE_CHECK_ACTIVE, phaseStartedAtMs = now(), heartbeatAtMs = now(), nextAtMs = null, checkShownAtMs = null),
                     )
                     scheduler.armRescue(s.epochDay)
                     RingController.sync(context)
@@ -212,6 +213,7 @@ class WakeFlow(
                 ringSeq = s.ringSeq + 1,
                 nextAtMs = null,
                 missionIndex = 0,
+                checkShownAtMs = null,
                 wakeCheckMissed = s.wakeCheckMissed || missedCheck,
             ),
         )
@@ -244,8 +246,8 @@ class WakeFlow(
         val done = s.copy(dismissedAtMs = s.dismissedAtMs ?: n)
         val cfg = settings.current.alarm
         if (!s.isTest && s.wakeChecksPassed < cfg.safeWakeChecks) {
-            val at = n + cfg.safeWakeCheckInterval * 60_000L
-            state.setSession(done.copy(phase = RingPhase.WAKE_CHECK_PENDING, nextAtMs = at, phaseStartedAtMs = n, missionIndex = 0))
+            val at = n + WakeCheckRules.gapMinutes(s.wakeChecksPassed, cfg.safeWakeCheckInterval) * 60_000L
+            state.setSession(done.copy(phase = RingPhase.WAKE_CHECK_PENDING, nextAtMs = at, phaseStartedAtMs = n, missionIndex = 0, checkShownAtMs = null))
             scheduler.armAlarmClock(AlarmKind.WAKE_CHECK, at, s.epochDay)
             scheduler.cancel(AlarmKind.RESCUE)
             RingController.sync(context)
@@ -254,24 +256,46 @@ class WakeFlow(
         }
     }
 
+    /** The check screen is on show: the response window and the 5 s minimum count from here. */
     @Synchronized
-    fun passWakeCheck() {
+    fun markCheckShown() {
         val s = state.session.value ?: return
-        if (s.phase != RingPhase.WAKE_CHECK_ACTIVE) return
+        if (s.phase != RingPhase.WAKE_CHECK_ACTIVE || s.checkShownAtMs != null) return
+        state.setSession(s.copy(checkShownAtMs = now()))
+    }
+
+    /** Called only by the in-app challenge once its sums are solved. Returns false if it was too fast or too late. */
+    @Synchronized
+    fun passWakeCheck(): Boolean {
+        val s = state.session.value ?: return false
+        if (s.phase != RingPhase.WAKE_CHECK_ACTIVE) return false
+        val n = now()
+        if (!WakeCheckRules.canPass(s.checkShownAtMs, n)) {
+            state.log("wake_check", "Wake-Up Check answer rejected: under ${WakeCheckRules.MIN_SOLVE_MS / 1000} s on screen")
+            return false
+        }
         val passed = s.wakeChecksPassed + 1
         val cfg = settings.current.alarm
         if (passed < cfg.safeWakeChecks) {
-            val at = now() + cfg.safeWakeCheckInterval * 60_000L
-            state.setSession(s.copy(phase = RingPhase.WAKE_CHECK_PENDING, wakeChecksPassed = passed, nextAtMs = at, phaseStartedAtMs = now()))
+            val at = n + WakeCheckRules.gapMinutes(passed, cfg.safeWakeCheckInterval) * 60_000L
+            state.setSession(s.copy(phase = RingPhase.WAKE_CHECK_PENDING, wakeChecksPassed = passed, nextAtMs = at, phaseStartedAtMs = n, checkShownAtMs = null))
             scheduler.armAlarmClock(AlarmKind.WAKE_CHECK, at, s.epochDay)
             scheduler.cancel(AlarmKind.RESCUE)
             RingController.sync(context)
         } else {
             finalize(s.copy(wakeChecksPassed = passed))
         }
+        return true
     }
 
-    /** No tap in time: the full alarm and mission come back, and the morning counts as a fail. */
+    /** True once the response window has run out. The service polls this and calls [missWakeCheck]. */
+    fun wakeCheckExpired(): Boolean {
+        val s = state.session.value ?: return false
+        return s.phase == RingPhase.WAKE_CHECK_ACTIVE &&
+            now() >= WakeCheckRules.deadlineMs(s, settings.current.alarm.wakeCheckResponseSeconds)
+    }
+
+    /** No solved check in time: the full alarm and mission come back, and the morning counts as a fail. */
     @Synchronized
     fun missWakeCheck() {
         val s = state.session.value ?: return

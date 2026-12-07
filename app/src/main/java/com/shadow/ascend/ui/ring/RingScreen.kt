@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,6 +76,9 @@ import com.shadow.ascend.ui.components.formatOverlineDate
 import com.shadow.ascend.ui.components.formatSeconds
 import com.shadow.ascend.ui.components.minuteOf
 import com.shadow.ascend.ui.missions.ItemProgress
+import com.shadow.ascend.domain.mission.MathDifficulty
+import com.shadow.ascend.domain.mission.MissionType
+import com.shadow.ascend.ui.missions.MathMissionView
 import com.shadow.ascend.ui.missions.MissionFrame
 import com.shadow.ascend.ui.missions.MissionView
 import com.shadow.ascend.ui.theme.AscendColors
@@ -116,10 +120,11 @@ fun RingRoute(vm: RingViewModel, onClose: () -> Unit, onMorningDone: () -> Unit)
     when {
         // A live Wake-Up Check always wins, even over the Morning screen left open from earlier.
         s != null && s.phase == RingPhase.WAKE_CHECK_ACTIVE -> WakeCheckScreen(
-            secondsLeft = ((vm.wakeCheckDeadline(s) - now) / 1000).toInt().coerceAtLeast(0),
+            secondsLeft = ((vm.wakeCheckDeadline(s, now) - now) / 1000).toInt().coerceAtLeast(0),
             totalSeconds = vm.wakeCheckSeconds(),
             onUp = vm::passWakeCheck,
-        )
+            onInteraction = vm::interaction,
+        ).also { LaunchedEffect(s.id, s.wakeChecksPassed, s.ringSeq) { vm.checkShown() } }
         morning != null && showCheck -> SolvedScreen()
         morning != null -> MorningRoute(vm, morning, onMorningDone)
         s == null -> LaunchedEffect(Unit) { onClose() }
@@ -312,12 +317,14 @@ fun SolvedScreen() {
     }
 }
 
-/** design.md 3.7 full-screen Wake-Up Check. */
+/**
+ * Full-screen Wake-Up Check. Two medium sums must be solved; [onUp] returns false when the answer came in
+ * too fast to count, and the challenge then starts again.
+ */
 @Composable
-fun WakeCheckScreen(secondsLeft: Int, totalSeconds: Int, onUp: () -> Unit) {
-    var passed by remember { mutableStateOf(false) }
-    val haptics = LocalHaptics.current
-    val fraction by animateFloatAsState(if (passed) 1f else secondsLeft.toFloat() / totalSeconds, tween(if (passed) 240 else 900), label = "check")
+fun WakeCheckScreen(secondsLeft: Int, totalSeconds: Int, onUp: () -> Boolean, onInteraction: () -> Unit = {}) {
+    var attempt by remember { mutableIntStateOf(0) }
+    val fraction by animateFloatAsState(secondsLeft.toFloat() / totalSeconds, tween(900), label = "check")
     Box(
         Modifier
             .fillMaxSize()
@@ -325,28 +332,25 @@ fun WakeCheckScreen(secondsLeft: Int, totalSeconds: Int, onUp: () -> Unit) {
             .sunriseGlowBottom(),
     ) {
         Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = AscendSpace.xl).padding(bottom = AscendSpace.xxl),
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = AscendSpace.xl).padding(bottom = AscendSpace.l),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(AscendSpace.l))
             Text("Still up?", style = AscendType.title, color = AscendColors.textPrimary)
-            Spacer(Modifier.height(AscendSpace.xl))
-            ProgressRing(fraction, 200.dp, 6.dp, if (passed) AscendColors.success else AscendColors.textPrimary, modifier = Modifier.semantics { stateDescription = "$secondsLeft seconds left" }) {
-                ClampFontScale { Text("$secondsLeft", style = AscendType.timeL, color = AscendColors.textPrimary) }
+            Text("Solve 2 sums to prove it.", style = AscendType.body, color = AscendColors.textSecondary)
+            Spacer(Modifier.height(AscendSpace.m))
+            ProgressRing(fraction, 96.dp, 5.dp, AscendColors.textPrimary, modifier = Modifier.semantics { stateDescription = "$secondsLeft seconds left" }) {
+                ClampFontScale { Text("$secondsLeft", style = AscendType.timeM, color = AscendColors.textPrimary) }
             }
-            Spacer(Modifier.weight(1f))
-            LightButton("I'm up", {
-                if (!passed) {
-                    passed = true
-                    haptics.confirm()
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                key(attempt) {
+                    MathMissionView(
+                        spec = MissionSpec(MissionType.MATH, MathDifficulty.MEDIUM, count = 2),
+                        onComplete = { if (!onUp()) attempt++ },
+                        onInteraction = onInteraction,
+                    )
                 }
-            })
-        }
-    }
-    LaunchedEffect(passed) {
-        if (passed) {
-            delay(400)
-            onUp()
+            }
         }
     }
 }

@@ -290,7 +290,7 @@ fun AlarmDetailScreen(
                         SwitchRow(
                             "Wake-Up Check",
                             a.safeWakeChecks > 0,
-                            { v -> up { it.copy(wakeChecks = if (v) 1 else 0) } },
+                            { v -> up { it.copy(wakeChecks = if (v) 2 else 0, wakeChecksUserSet = true) } },
                             supporting = "Proves you stayed up after the mission.",
                         )
                     }
@@ -299,7 +299,7 @@ fun AlarmDetailScreen(
                             Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
                                 Text("Checks", style = AscendType.body, color = AscendColors.textPrimary)
                                 Spacer(Modifier.height(AscendSpace.s))
-                                SegmentedControl(listOf("1", "2", "3"), a.safeWakeChecks - 1, { i -> up { it.copy(wakeChecks = i + 1) } })
+                                SegmentedControl(listOf("1", "2", "3"), a.safeWakeChecks - 1, { i -> up { it.copy(wakeChecks = i + 1, wakeChecksUserSet = true) } })
                             }
                         }
                         add {
@@ -312,7 +312,7 @@ fun AlarmDetailScreen(
                     }
                 },
             )
-            GroupFooter("Tap the notification within ${a.wakeCheckResponseSeconds} s or the alarm rings again.")
+            GroupFooter("Solve 2 sums within ${a.wakeCheckResponseSeconds} s or the alarm rings again.")
         }
         item {
             SectionLabel("Backup")

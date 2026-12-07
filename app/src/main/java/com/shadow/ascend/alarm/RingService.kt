@@ -103,7 +103,10 @@ class RingService : Service() {
     private fun notificationFor(target: Mode, session: RingSession?): Notification = when (target) {
         Mode.RING -> Notifications.ring(this, session?.wakeCheckMissed == true)
         Mode.CHECK -> Notifications.wakeCheck(this, c.settings.current.alarm.wakeCheckResponseSeconds)
-        Mode.PRE -> Notifications.preAlarm(this)
+        Mode.PRE -> Notifications.preAlarm(
+            this,
+            c.state.armed.value?.let { java.time.Instant.ofEpochMilli(it.triggerAtMs).atZone(java.time.ZoneId.systemDefault()).toLocalTime() },
+        )
         Mode.NONE -> Notifications.working(this)
     }
 
@@ -173,10 +176,19 @@ class RingService : Service() {
         modeKey = key
         acquireWakeLock()
         val cfg = c.settings.current.alarm
-        player.start(Sounds.gentle(this), 0.3f, 0.8f, 20_000L, boostStream = false)
-        vibrator.start(VibrationPattern.PULSE, 0.6f)
-        val deadline = session.phaseStartedAtMs + cfg.wakeCheckResponseSeconds.coerceIn(30, 180) * 1000L
-        handler.postDelayed({ c.wakeFlow.missWakeCheck() }, (deadline - System.currentTimeMillis()).coerceAtLeast(1_000L))
+        // The chosen alarm tone, clear from the start, full by 15 s. A gentle tone let a deep sleeper doze through.
+        player.start(
+            sources = Sounds.main(this, cfg, session.epochDay),
+            startVolume = 0.6f,
+            endVolume = 1f,
+            rampMillis = 15_000L,
+            boostStream = true,
+            loudnessBoost = Tones.boostEnabled(cfg),
+            loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
+        )
+        vibrator.start(if (cfg.vibration == VibrationPattern.OFF) VibrationPattern.PULSE else cfg.vibration, 0.9f)
+        lastLaunchAt = 0L
+        handler.post(checkWatchdog)
         handler.post(heartbeat)
         launchRingScreen()
     }
@@ -189,6 +201,22 @@ class RingService : Service() {
         acquireWakeLock()
         player.start(Sounds.gentle(this), 0.05f, 0.35f, 60_000L, boostStream = false)
         handler.postDelayed({ if (mode == Mode.PRE) shutdown() }, PRE_ALARM_MS)
+    }
+
+    /** Every second: ends the check when its window runs out, and brings the screen back if he left it. */
+    private val checkWatchdog = object : Runnable {
+        override fun run() {
+            if (mode != Mode.CHECK) return
+            if (c.wakeFlow.wakeCheckExpired()) {
+                c.wakeFlow.missWakeCheck()
+                return
+            }
+            if (!RingController.activityVisible && System.currentTimeMillis() - lastLaunchAt > 8_000L) {
+                launchRingScreen()
+                repostNotification()
+            }
+            handler.postDelayed(this, 1_000L)
+        }
     }
 
     private val heartbeat = object : Runnable {

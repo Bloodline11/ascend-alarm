@@ -158,7 +158,7 @@ object Screens {
         MotionLayout(count = 31, target = 50, steps = false, idleWarning = false, magnitude = 2.6f, threshold = 2.2f)
     }
 
-    @Composable fun wakeCheck() = WakeCheckScreen(secondsLeft = 54, totalSeconds = 60, onUp = {})
+    @Composable fun wakeCheck() = WakeCheckScreen(secondsLeft = 54, totalSeconds = 60, onUp = { true })
 
     @Composable fun morning() = MorningScreen(
         m = Samples.morning,
