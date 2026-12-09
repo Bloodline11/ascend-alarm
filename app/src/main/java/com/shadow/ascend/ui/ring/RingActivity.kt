@@ -94,6 +94,8 @@ class RingActivity : ComponentActivity() {
         if (!RingController.isServiceRunning && (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE)) {
             RingController.sync(this)
         }
+        // A force stop would wipe Ascend's own alarms, so put a second alarm in the Clock app right now.
+        BackupClockAlarm.syncForRing(this, applicationContext.container)
     }
 
     override fun onPause() {

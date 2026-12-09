@@ -6,6 +6,7 @@ import com.shadow.ascend.data.EngineStateStore
 import com.shadow.ascend.data.RingPhase
 import com.shadow.ascend.data.RingSession
 import com.shadow.ascend.data.SettingsStore
+import com.shadow.ascend.domain.BackupClockRules
 import com.shadow.ascend.domain.DayKind
 import com.shadow.ascend.domain.Feel
 import com.shadow.ascend.domain.OutcomeClassifier
@@ -469,7 +470,9 @@ class WakeFlow(
         val zone = ZoneId.systemDefault()
         val wake = Instant.ofEpochMilli(armed.triggerAtMs).atZone(zone)
         val bed = wake.minusMinutes(s.plan.sleepNeedMinutes.toLong())
-        Notifications.showBedtime(context, lead, bed.toLocalTime(), wake.toLocalTime(), s.plan.sleepNeedMinutes)
+        val backupMissing = s.alarm.backupClockAlarm &&
+            state.backupAlarmKey != BackupClockRules.key(armed.epochDay, BackupClockRules.backupMs(armed.triggerAtMs))
+        Notifications.showBedtime(context, lead, bed.toLocalTime(), wake.toLocalTime(), s.plan.sleepNeedMinutes, backupMissing)
     }
 
     private companion object {

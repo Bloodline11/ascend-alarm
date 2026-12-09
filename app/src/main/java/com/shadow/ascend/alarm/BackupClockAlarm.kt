@@ -4,26 +4,44 @@ import android.app.Activity
 import android.content.Intent
 import android.provider.AlarmClock
 import com.shadow.ascend.AppContainer
+import com.shadow.ascend.data.RingPhase
+import com.shadow.ascend.domain.BackupClockRules
 import java.time.Instant
 import java.time.ZoneId
 
 /**
- * Optional belt and braces against a force stop: a one-off alarm in the system Clock app,
- * 10 minutes after each Ascend alarm. Needs an activity (Clock is opened with SKIP_UI), so it is
- * synced when Ascend is in the foreground. Only set when the next alarm is within 23.5 hours,
- * because Clock places a one-off alarm at the next occurrence of that time.
+ * Belt and braces against a force stop: a one-off alarm in the system Clock app, 10 minutes after each
+ * Ascend alarm. A force stop removes every alarm Ascend has registered, but not another app's alarms.
+ * Needs an activity (Clock is opened with SKIP_UI), so it is set whenever Ascend is on screen:
+ * - when the app is opened (for the next alarm, once it is less than 24 hours away);
+ * - when the alarm starts ringing (for this same morning, so a kill mid-ring still gets a second alarm);
+ * - when the morning is finished (for tomorrow).
+ * Clock places a one-off alarm at the next occurrence of that time, so see [BackupClockRules.canSetNow].
  */
 object BackupClockAlarm {
     const val LABEL = "Ascend backup"
-    const val OFFSET_MINUTES = 10L
+    const val OFFSET_MINUTES = BackupClockRules.OFFSET_MINUTES
 
+    /** Sets the backup for the next armed alarm if it is within reach. */
     fun sync(activity: Activity, c: AppContainer) {
-        if (!c.settings.current.alarm.backupClockAlarm) return
         val armed = c.state.armed.value ?: return
+        set(activity, c, armed.epochDay, armed.triggerAtMs)
+    }
+
+    /** The alarm is ringing now: set this morning's backup, which the armed (next) alarm no longer describes. */
+    fun syncForRing(activity: Activity, c: AppContainer) {
+        val s = c.state.session.value ?: return
+        if (s.isTest || s.phase != RingPhase.RINGING) return
+        set(activity, c, s.epochDay, s.scheduledAtMs)
+    }
+
+    private fun set(activity: Activity, c: AppContainer, epochDay: Long, triggerMs: Long) {
+        if (!c.settings.current.alarm.backupClockAlarm) return
         val now = System.currentTimeMillis()
-        if (armed.triggerAtMs < now || armed.triggerAtMs - now > 23L * 3600_000L + 30 * 60_000L) return
-        val backup = Instant.ofEpochMilli(armed.triggerAtMs).plusSeconds(OFFSET_MINUTES * 60).atZone(ZoneId.systemDefault())
-        val key = "${armed.epochDay}:${backup.hour}:${backup.minute}"
+        val backupMs = BackupClockRules.backupMs(triggerMs)
+        if (!BackupClockRules.canSetNow(now, backupMs)) return
+        val backup = Instant.ofEpochMilli(backupMs).atZone(ZoneId.systemDefault())
+        val key = BackupClockRules.key(epochDay, backupMs)
         if (c.state.backupAlarmKey == key) return
         val intent = Intent(AlarmClock.ACTION_SET_ALARM)
             .putExtra(AlarmClock.EXTRA_HOUR, backup.hour)

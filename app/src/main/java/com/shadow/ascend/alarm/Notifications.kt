@@ -192,7 +192,7 @@ object Notifications {
         context.getSystemService(NotificationManager::class.java)?.cancel(ID_FALLBACK)
     }
 
-    fun showBedtime(context: Context, leadMinutes: Int, bedtime: LocalTime, wake: LocalTime, sleepNeedMinutes: Int) {
+    fun showBedtime(context: Context, leadMinutes: Int, bedtime: LocalTime, wake: LocalTime, sleepNeedMinutes: Int, backupMissing: Boolean = false) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val open = PendingIntent.getActivity(
             context, 6, Intent(context, MainActivity::class.java),
@@ -202,7 +202,10 @@ object Notifications {
         val n = NotificationCompat.Builder(context, CH_BEDTIME)
             .setSmallIcon(R.drawable.ic_stat_ascend)
             .setContentTitle(if (leadMinutes <= 20) "Bed in $leadMinutes minutes" else "Wind down: bed at ${hhmm.format(bedtime)}")
-            .setContentText("Bed at ${hhmm.format(bedtime)} gives you $need before ${hhmm.format(wake)}. Dim the lights.")
+            .setContentText(
+                "Bed at ${hhmm.format(bedtime)} gives you $need before ${hhmm.format(wake)}. Dim the lights." +
+                    if (backupMissing) " Tap to open Ascend once: the backup alarm is not set yet." else "",
+            )
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
