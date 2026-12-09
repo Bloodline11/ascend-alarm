@@ -1,26 +1,26 @@
 --------- beginning of main
 --------- beginning of system
-12-09 00:21:35.463  4346  4753 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-09 00:21:36.677  4346  4753 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_01_ringing_lockscreen.png -> 
-12-09 00:21:40.784  4346  4753 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-09 00:21:41.589  4346  4753 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_02_mission.png -> 
-12-09 00:21:44.367  4346  4753 I AscendQA: solving '27 + 15' = 42
-12-09 00:21:45.260  4346  4753 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-09 00:21:46.305  4346  4753 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_03_morning.png -> 
-12-09 00:21:46.977  4346  4753 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-09 00:21:47.694  4346  4753 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_04_wake_check.png -> 
-12-09 00:22:18.566  4346  4753 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-09 00:22:19.271  4346  4753 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_05_rering_after_missed_check.png -> 
-12-09 00:22:19.370  4346  4753 I AscendQA: solving '25 + 17' = 42
-12-09 00:22:25.979  4346  4753 I AscendQA: solving '7 × 19 + 12' = 145
-12-09 00:22:27.006  4346  4753 I AscendQA: solving '8 × 13 + 29' = 133
-12-09 00:22:36.858  4346  4753 I AscendQA: solving '13 + 48' = 61
-12-09 00:22:37.660  4346  4753 I AscendQA: solving '48 + 10' = 58
-12-09 00:22:38.460  4346  4753 I AscendQA: solving '44 + 12' = 56
-12-09 00:22:40.854  4346  4753 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-09 00:22:41.565  4346  4753 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_06_ringing_after_snooze.png -> 
-12-09 00:22:41.650  4346  4753 I AscendQA: solving '13 + 21' = 34
-12-09 00:22:42.929  4346  4753 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-09 00:22:43.099  4346  4753 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-09 00:22:44.211  4346  4753 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-09 00:22:44.512  4346  4753 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 11:00:37.968  4094  4417 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 11:00:41.817  4094  4417 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_01_ringing_lockscreen.png -> 
+12-09 11:00:46.065  4094  4417 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 11:00:46.808  4094  4417 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_02_mission.png -> 
+12-09 11:00:49.544  4094  4417 I AscendQA: solving '46 + 43' = 89
+12-09 11:00:50.341  4094  4417 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 11:00:51.120  4094  4417 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_03_morning.png -> 
+12-09 11:00:52.000  4094  4417 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 11:00:52.731  4094  4417 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_04_wake_check.png -> 
+12-09 11:01:23.009  4094  4417 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 11:01:23.722  4094  4417 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_05_rering_after_missed_check.png -> 
+12-09 11:01:23.838  4094  4417 I AscendQA: solving '39 + 21' = 60
+12-09 11:01:30.394  4094  4417 I AscendQA: solving '8 × 13 + 30' = 134
+12-09 11:01:31.393  4094  4417 I AscendQA: solving '9 × 14 + 12' = 138
+12-09 11:01:40.741  4094  4417 I AscendQA: solving '34 + 39' = 73
+12-09 11:01:41.540  4094  4417 I AscendQA: solving '19 + 12' = 31
+12-09 11:01:42.343  4094  4417 I AscendQA: solving '30 + 28' = 58
+12-09 11:01:44.717  4094  4417 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 11:01:45.431  4094  4417 I AscendQA: $ screencap -p /data/local/tmp/qa/api29_06_ringing_after_snooze.png -> 
+12-09 11:01:45.520  4094  4417 I AscendQA: solving '21 + 47' = 68
+12-09 11:01:46.502  4094  4417 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 11:01:46.567  4094  4417 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 11:01:47.119  4094  4417 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 11:01:47.399  4094  4417 I AscendQA: $ settings put global auto_time_zone 0 -> 
