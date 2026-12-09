@@ -40,7 +40,8 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
     private var rampMs = 0L
     private var from = 1f
     private var to = 1f
-    private var ducked = false
+    /** 1 = normal. Lower while he is actively solving the mission (see SolveVolume). */
+    private var duckFactor = 1f
     private var pausedForCall = false
     private var enhancer: LoudnessEnhancer? = null
 
@@ -59,6 +60,8 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
         loopFromMs: Long = 0L,
     ) {
         stop()
+        // A new ring or check always starts at its own volume, never inheriting a lowered or silent solve level.
+        duckFactor = 1f
         adjustStream(boostStream)
         logRoute()
         requestFocus()
@@ -77,9 +80,24 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
         handler.post(tick)
     }
 
-    fun setDucked(value: Boolean) {
-        if (ducked == value) return
-        ducked = value
+    /**
+     * Scales the playing volume by [factor] (1 = full, 0 = silent but still playing and still counting as ringing).
+     * The +6 dB loudness boost is switched off while lowered so it cannot lift a quiet alarm back up.
+     */
+    fun setDuckFactor(factor: Float) {
+        val f = factor.coerceIn(0f, 1f)
+        if (duckFactor == f) return
+        duckFactor = f
+        runCatching { enhancer?.enabled = f >= 1f }
+        applyVolume()
+    }
+
+    /** Moves the volume from wherever it is now to [target] over [millis]. */
+    fun rampTo(target: Float, millis: Long) {
+        from = VolumeRamp.volumeAt(SystemClock.elapsedRealtime() - startedAt, rampMs, from, to)
+        to = target
+        rampMs = millis
+        startedAt = SystemClock.elapsedRealtime()
         applyVolume()
     }
 
@@ -114,7 +132,7 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
 
     private fun applyVolume() {
         val elapsed = SystemClock.elapsedRealtime() - startedAt
-        val v = VolumeRamp.volumeAt(elapsed, rampMs, from, to) * (if (ducked) DUCK else 1f)
+        val v = VolumeRamp.volumeAt(elapsed, rampMs, from, to) * duckFactor
         runCatching { player?.setVolume(v, v) }
     }
 
@@ -232,7 +250,6 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
         audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
 
     private companion object {
-        const val DUCK = 0.35f
         const val BOOST_MB = 600
     }
 }

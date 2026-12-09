@@ -53,7 +53,9 @@ import com.shadow.ascend.alarm.Tones
 import com.shadow.ascend.domain.AlarmConfig
 import com.shadow.ascend.domain.AppSettings
 import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.domain.SolveVolume
 import com.shadow.ascend.domain.VibrationPattern
+import com.shadow.ascend.domain.WakeCheckRules
 import com.shadow.ascend.domain.mission.MissionSpec
 import com.shadow.ascend.ui.LocalSnackbar
 import com.shadow.ascend.ui.components.AscendIcons
@@ -237,6 +239,18 @@ fun AlarmDetailScreen(
             )
         }
         item {
+            SectionLabel("While you solve")
+            val levels = SolveVolume.entries
+            Column(Modifier.padding(bottom = AscendSpace.s)) {
+                SegmentedControl(
+                    options = levels.map { it.label },
+                    selected = levels.indexOf(a.solveVolume).coerceAtLeast(0),
+                    onSelect = { i -> up { it.copy(solveVolume = levels[i]) } },
+                )
+            }
+            GroupFooter("How loud the alarm stays while you tap the mission. Stop touching the screen for ${WakeCheckRules.SOLVE_IDLE_MS / 1000} s and it goes back to full. Vibration keeps going.")
+        }
+        item {
             SectionLabel("Soft wake")
             ListGroup(
                 rows = buildList<@Composable () -> Unit> {
@@ -301,6 +315,14 @@ fun AlarmDetailScreen(
                                 Spacer(Modifier.height(AscendSpace.s))
                                 SegmentedControl(listOf("1", "2", "3"), a.safeWakeChecks - 1, { i -> up { it.copy(wakeChecks = i + 1, wakeChecksUserSet = true) } })
                             }
+                        }
+                        add {
+                            SwitchRow(
+                                "Quiet at first",
+                                a.quietWakeCheck,
+                                { v -> up { it.copy(quietWakeCheck = v) } },
+                                supporting = "The check rings quietly, then at full volume if you have not answered in ${WakeCheckRules.QUIET_MS / 1000} s.",
+                            )
                         }
                         add {
                             Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {

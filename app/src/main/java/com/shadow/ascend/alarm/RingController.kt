@@ -26,6 +26,7 @@ object RingController {
 
     fun interaction() {
         lastInteractionAtMs = System.currentTimeMillis()
+        service?.onInteraction()
     }
 
     /** Makes the service match the persisted session (start, switch mode or stop). */

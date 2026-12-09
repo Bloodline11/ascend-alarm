@@ -17,6 +17,7 @@ import com.shadow.ascend.data.RingPhase
 import com.shadow.ascend.data.RingSession
 import com.shadow.ascend.domain.VibrationPattern
 import com.shadow.ascend.domain.VibrationPatterns
+import com.shadow.ascend.domain.WakeCheckRules
 import com.shadow.ascend.ui.ring.RingActivity
 
 /**
@@ -40,6 +41,10 @@ class RingService : Service() {
     private var ringStartedAt = 0L
     private var lastLaunchAt = 0L
     private var lastHeartbeatAt = 0L
+    /** Wake-Up Check starts quiet and goes to full volume at [checkLoudAt] if it was not answered. */
+    private var checkIsQuiet = false
+    private var checkLoudAt = 0L
+    private var solveDucked = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -164,6 +169,8 @@ class RingService : Service() {
         vibrator.start(cfg.vibration, VibrationPatterns.escalationLevel(0, cfg.safeRampSeconds * 1000L))
         launchRingScreen()
         handler.post(ringWatchdog)
+        solveDucked = false
+        handler.post(duckWatch)
         val autoStopAt = session.phaseStartedAtMs + cfg.autoStopMinutes.coerceIn(5, 60) * 60_000L
         handler.postDelayed({ c.wakeFlow.autoStop() }, (autoStopAt - System.currentTimeMillis()).coerceAtLeast(1_000L))
     }
@@ -176,17 +183,27 @@ class RingService : Service() {
         modeKey = key
         acquireWakeLock()
         val cfg = c.settings.current.alarm
-        // The chosen alarm tone, clear from the start, full by 15 s. A gentle tone let a deep sleeper doze through.
+        // Quiet first, so a re-ring does not blast him while he is already up. If the check is not answered
+        // within the quiet period it goes to full volume. The clock is the persisted start of the check, so a
+        // restarted service never gets a second quiet period. With the setting off it is full as before:
+        // the chosen alarm tone, clear from the start, full by 15 s.
+        val quietMs = WakeCheckRules.quietMs(cfg.quietWakeCheck, cfg.wakeCheckResponseSeconds)
+        checkLoudAt = session.phaseStartedAtMs + quietMs
+        checkIsQuiet = quietMs > 0 && System.currentTimeMillis() < checkLoudAt
         player.start(
             sources = Sounds.main(this, cfg, session.epochDay),
-            startVolume = 0.6f,
-            endVolume = 1f,
-            rampMillis = 15_000L,
+            startVolume = if (checkIsQuiet) CHECK_QUIET_VOLUME else 0.6f,
+            endVolume = if (checkIsQuiet) CHECK_QUIET_VOLUME else 1f,
+            rampMillis = if (checkIsQuiet) 1_000L else 15_000L,
             boostStream = true,
             loudnessBoost = Tones.boostEnabled(cfg),
             loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
         )
-        vibrator.start(if (cfg.vibration == VibrationPattern.OFF) VibrationPattern.PULSE else cfg.vibration, 0.9f)
+        vibrator.start(
+            if (cfg.vibration == VibrationPattern.OFF) VibrationPattern.PULSE else cfg.vibration,
+            if (checkIsQuiet) CHECK_QUIET_VIBRATION else 0.9f,
+        )
+        if (checkIsQuiet) c.state.log("player", "Wake-Up Check started quiet, full volume in ${(checkLoudAt - System.currentTimeMillis()) / 1000} s")
         lastLaunchAt = 0L
         handler.post(checkWatchdog)
         handler.post(heartbeat)
@@ -210,6 +227,12 @@ class RingService : Service() {
             if (c.wakeFlow.wakeCheckExpired()) {
                 c.wakeFlow.missWakeCheck()
                 return
+            }
+            if (checkIsQuiet && System.currentTimeMillis() >= checkLoudAt) {
+                checkIsQuiet = false
+                player.rampTo(1f, 3_000L)
+                vibrator.setLevel(0.9f)
+                c.state.log("player", "Wake-Up Check not answered in time: alarm to full volume")
             }
             if (!RingController.activityVisible && System.currentTimeMillis() - lastLaunchAt > 8_000L) {
                 launchRingScreen()
@@ -237,14 +260,40 @@ class RingService : Service() {
             }
             val cfg = c.settings.current.alarm
             vibrator.setLevel(VibrationPatterns.escalationLevel(now - ringStartedAt, cfg.safeRampSeconds * 2000L))
-            val interacting = RingController.activityVisible && now - RingController.lastInteractionAtMs < 10_000L
-            player.setDucked(interacting)
             if (!RingController.activityVisible && now - lastLaunchAt > RELAUNCH_MS) {
                 launchRingScreen()
                 repostNotification()
             }
             handler.postDelayed(this, WATCHDOG_MS)
         }
+    }
+
+    /** Twice a second: lowers the alarm while he is solving, back to full when he stops touching the screen. */
+    private val duckWatch = object : Runnable {
+        override fun run() {
+            if (mode != Mode.RING) return
+            updateDuck()
+            handler.postDelayed(this, DUCK_WATCH_MS)
+        }
+    }
+
+    private fun updateDuck() {
+        if (mode != Mode.RING) return
+        val cfg = c.settings.current.alarm
+        val interacting = RingController.activityVisible &&
+            System.currentTimeMillis() - RingController.lastInteractionAtMs < WakeCheckRules.SOLVE_IDLE_MS
+        val factor = if (interacting) cfg.solveVolume.factor else 1f
+        player.setDuckFactor(factor)
+        val nowDucked = factor < 1f
+        if (nowDucked != solveDucked) {
+            solveDucked = nowDucked
+            c.state.log("player", if (nowDucked) "Solving: alarm lowered to ${cfg.solveVolume.label}" else "Stopped solving: alarm back to full")
+        }
+    }
+
+    /** Called on every touch during the mission so the volume drops straight away, not at the next poll. */
+    fun onInteraction() {
+        if (Looper.myLooper() == Looper.getMainLooper()) updateDuck() else handler.post { updateDuck() }
     }
 
     private fun launchRingScreen() {
@@ -319,6 +368,9 @@ class RingService : Service() {
         const val ACTION_REPOST = "com.shadow.ascend.ring.REPOST"
 
         private const val WATCHDOG_MS = 2_000L
+        private const val DUCK_WATCH_MS = 500L
+        private const val CHECK_QUIET_VOLUME = 0.2f
+        private const val CHECK_QUIET_VIBRATION = 0.4f
         private const val RELAUNCH_MS = 6_000L
         private const val PRE_ALARM_MS = 120_000L
         private const val WAKE_LOCK_MS = 65 * 60_000L

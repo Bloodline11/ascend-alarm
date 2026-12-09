@@ -13,6 +13,19 @@ object WakeCheckRules {
     /** Gap before the second and third checks. The first check uses the user's "First at" setting. */
     const val LATER_GAP_MINUTES = 10
 
+    /** How long a Wake-Up Check stays quiet before it goes to full volume if nothing was answered. */
+    const val QUIET_MS = 30_000L
+
+    /** While solving a mission, the alarm only stays lowered if the last touch was this recent. */
+    const val SOLVE_IDLE_MS = 20_000L
+
+    /**
+     * Quiet period at the start of a check. Zero when the setting is off. Never longer than half of the response
+     * window, so the alarm is always at full volume well before the check runs out.
+     */
+    fun quietMs(enabled: Boolean, windowSeconds: Int): Long =
+        if (!enabled) 0L else minOf(QUIET_MS, windowSeconds.coerceIn(30, 180) * 500L)
+
     /** Sums to solve to pass one check. */
     const val SUMS_TO_SOLVE = 2
 

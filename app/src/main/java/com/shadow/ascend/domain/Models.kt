@@ -99,6 +99,19 @@ enum class VibrationPattern(val label: String) {
     CONTINUOUS("Continuous"),
 }
 
+/**
+ * How loud the alarm stays while you are actively solving the mission. It goes back to full as soon as you stop
+ * touching the screen for [WakeCheckRules.SOLVE_IDLE_MS], so a dozed-off hand cannot silence it.
+ * [factor] multiplies the playing volume (the phone's own alarm volume is left alone).
+ */
+@Serializable
+enum class SolveVolume(val label: String, val factor: Float) {
+    FULL("Full", 1f),
+    LOWER("Lower", 0.35f),
+    QUIET("Quiet", 0.12f),
+    SILENT("Silent", 0f),
+}
+
 @Serializable
 data class AlarmConfig(
     val preAlarmEnabled: Boolean = true,
@@ -124,6 +137,10 @@ data class AlarmConfig(
     val toneId: String? = null,
     /** Loudness boost (+6 dB). Null means the default, which is on. */
     val loudnessBoost: Boolean? = null,
+    /** Alarm volume while you are solving the mission. Lower is the old fixed behaviour (35 %). */
+    val solveVolume: SolveVolume = SolveVolume.LOWER,
+    /** Wake-Up Check starts quiet and goes to full volume if you have not responded within [WakeCheckRules.QUIET_MS]. */
+    val quietWakeCheck: Boolean = true,
 ) {
     /** Installs from before the 2-check default: a stored 1 that the user never chose becomes 2. */
     fun migrated(): AlarmConfig = if (wakeChecks == 1 && !wakeChecksUserSet) copy(wakeChecks = 2) else this
