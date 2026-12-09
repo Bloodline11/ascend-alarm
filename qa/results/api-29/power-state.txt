@@ -1,2 +1,2 @@
-  mWakefulness=Awake
-Display Power: state=ON
+  mWakefulness=Asleep
+Display Power: state=OFF

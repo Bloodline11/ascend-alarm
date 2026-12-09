@@ -1,25 +1,25 @@
 --------- beginning of main
-12-07 11:52:49.452  2396  2791 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-07 11:52:50.451  2396  2791 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
-12-07 11:52:54.337  2396  2791 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-07 11:52:55.354  2396  2791 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_02_mission.png -> 
-12-07 11:52:59.886  2396  2791 I AscendQA: solving '17 + 37' = 54
-12-07 11:53:01.707  2396  2791 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-07 11:53:02.639  2396  2791 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_03_morning.png -> 
-12-07 11:53:04.613  2396  2791 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-07 11:53:05.464  2396  2791 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_04_wake_check.png -> 
-12-07 11:53:34.348  2396  2791 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-07 11:53:35.108  2396  2791 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_05_rering_after_missed_check.png -> 
-12-07 11:53:35.217  2396  2791 I AscendQA: solving '31 + 36' = 67
-12-07 11:53:42.232  2396  2791 I AscendQA: solving '7 × 12 + 22' = 106
-12-07 11:53:43.289  2396  2791 I AscendQA: solving '6 × 13 + 37' = 115
-12-07 11:53:52.441  2396  2791 I AscendQA: solving '43 + 44' = 87
-12-07 11:53:53.239  2396  2791 I AscendQA: solving '35 + 31' = 66
-12-07 11:53:54.039  2396  2791 I AscendQA: solving '46 + 21' = 67
-12-07 11:53:57.046  2396  2791 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
-12-07 11:53:57.767  2396  2791 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_06_ringing_after_snooze.png -> 
-12-07 11:53:57.870  2396  2791 I AscendQA: solving '36 + 45' = 81
-12-07 11:53:59.353  2396  2791 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-07 11:53:59.547  2396  2791 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-07 11:53:59.837  2396  2791 I AscendQA: $ settings put global auto_time_zone 0 -> 
-12-07 11:54:00.106  2396  2791 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 00:21:59.337  2304  2887 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 00:22:01.011  2304  2887 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_01_ringing_lockscreen.png -> 
+12-09 00:22:05.810  2304  2887 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 00:22:06.641  2304  2887 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_02_mission.png -> 
+12-09 00:22:11.122  2304  2887 I AscendQA: solving '46 + 25' = 71
+12-09 00:22:12.933  2304  2887 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 00:22:13.984  2304  2887 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_03_morning.png -> 
+12-09 00:22:15.523  2304  2887 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 00:22:16.318  2304  2887 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_04_wake_check.png -> 
+12-09 00:22:46.235  2304  2887 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 00:22:47.070  2304  2887 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_05_rering_after_missed_check.png -> 
+12-09 00:22:47.192  2304  2887 I AscendQA: solving '35 + 12' = 47
+12-09 00:22:53.741  2304  2887 I AscendQA: solving '9 × 15 + 48' = 183
+12-09 00:22:54.954  2304  2887 I AscendQA: solving '9 × 14 + 15' = 141
+12-09 00:23:05.195  2304  2887 I AscendQA: solving '40 + 18' = 58
+12-09 00:23:06.014  2304  2887 I AscendQA: solving '15 + 31' = 46
+12-09 00:23:06.828  2304  2887 I AscendQA: solving '24 + 21' = 45
+12-09 00:23:09.439  2304  2887 I AscendQA: $ mkdir -p /data/local/tmp/qa -> 
+12-09 00:23:10.201  2304  2887 I AscendQA: $ screencap -p /data/local/tmp/qa/api36_06_ringing_after_snooze.png -> 
+12-09 00:23:10.298  2304  2887 I AscendQA: solving '14 + 38' = 52
+12-09 00:23:11.503  2304  2887 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 00:23:11.561  2304  2887 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 00:23:11.869  2304  2887 I AscendQA: $ settings put global auto_time_zone 0 -> 
+12-09 00:23:12.162  2304  2887 I AscendQA: $ settings put global auto_time_zone 0 -> 

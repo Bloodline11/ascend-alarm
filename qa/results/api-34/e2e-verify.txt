@@ -15,7 +15,7 @@ INSTRUMENTATION_STATUS: test=morningSurvivesProcessDeathAndCanBeFinished
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 3.498
+Time: 5.312
 
 OK (1 test)
 
