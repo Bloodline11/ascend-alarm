@@ -17,9 +17,14 @@ object RecoveryPolicy {
         phaseStartedAtMs: Long,
         serviceRunning: Boolean,
         autoStopMinutes: Int,
+        isTest: Boolean = false,
     ): Action {
         if (serviceRunning || nowMs - heartbeatAtMs <= KILLED_AFTER_MS) return Action.NONE
         // The 4 h window, not the 30 min auto-stop: a long gap (phone off, app stopped) must not discard the morning.
+        if (isTest) {
+            // A test alarm is not a morning: it is only resumed inside the auto-stop window.
+            return if (nowMs - phaseStartedAtMs < autoStopMinutes.coerceIn(5, 60) * 60_000L) Action.RESUME else Action.FAIL
+        }
         return forUnfinished(nowMs, maxOf(heartbeatAtMs, phaseStartedAtMs))
     }
 

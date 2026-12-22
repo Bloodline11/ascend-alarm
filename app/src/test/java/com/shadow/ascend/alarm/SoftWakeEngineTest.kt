@@ -287,9 +287,10 @@ class SoftWakeEngineTest {
     @Test fun aStaleSoftSessionNeverBlocksTheNextDaysAlarm() {
         onboard()
         c.state.setSession(ring(RingPhase.RINGING, startedAgoMs = 26 * 3_600_000L, heartbeatAgoMs = 26 * 3_600_000L, epochDay = LocalDate.now().toEpochDay() - 1))
-        c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
+        val d = day
+        c.wakeFlow.onAlarmFired(AlarmKind.MAIN, d, 0)
         val s = c.state.session.value!!
-        assertEquals(day, s.epochDay)
+        assertEquals(d, s.epochDay)
         assertEquals(RingPhase.RINGING, s.phase)
     }
 

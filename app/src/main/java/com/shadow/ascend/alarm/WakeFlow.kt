@@ -513,16 +513,17 @@ class WakeFlow(
         val flagged = state.shutdownMidMorningAtMs
         if (flagged > 0) state.log("heal", "Phone was shut down mid-morning (at ${Instant.ofEpochMilli(flagged).atZone(ZoneId.systemDefault()).toLocalTime().withNano(0)}), checking the morning ($source)")
         val s = state.session.value
-        if (s != null && !s.isTest) {
+        if (s != null) {
             when (s.phase) {
                 RingPhase.PRE_RINGING -> if (boot || n - s.phaseStartedAtMs > PRE_STALE_MS) preAlarmEnded("stale after $source")
                 RingPhase.RINGING, RingPhase.WAKE_CHECK_ACTIVE -> {
-                    val action = if (boot && !RingController.isServiceRunning) {
+                    val action = if (boot && !RingController.isServiceRunning && !s.isTest) {
                         RecoveryPolicy.forUnfinished(n, maxOf(s.heartbeatAtMs, s.phaseStartedAtMs))
                     } else {
                         RecoveryPolicy.forActiveRing(
                             nowMs = n, heartbeatAtMs = s.heartbeatAtMs, phaseStartedAtMs = s.phaseStartedAtMs,
                             serviceRunning = RingController.isServiceRunning, autoStopMinutes = settings.current.alarm.autoStopMinutes,
+                            isTest = s.isTest,
                         )
                     }
                     when (action) {
@@ -616,7 +617,7 @@ class WakeFlow(
     }
 
     private companion object {
-        val BOOT_SOURCES = setOf("BOOT_COMPLETED", "LOCKED_BOOT_COMPLETED", "QUICKBOOT_POWERON")
+        val BOOT_SOURCES = setOf("BOOT_COMPLETED", "LOCKED_BOOT_COMPLETED", "QUICKBOOT_POWERON", "MY_PACKAGE_REPLACED")
         const val OVERDUE_MS = 35 * 60_000L
         const val STALE_SESSION_MS = 3 * 60 * 60_000L
         const val MISSED_GRACE_MS = RecoveryPolicy.MISSED_GRACE_MS
