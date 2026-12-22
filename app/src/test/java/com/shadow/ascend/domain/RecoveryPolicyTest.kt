@@ -17,9 +17,11 @@ class RecoveryPolicyTest {
 
     @Test fun killedJustBeforeWindowEndResumes() = assertEquals(Action.RESUME, decide(25 * 60_000L, 29 * 60_000L))
 
-    @Test fun killedAfterWindowFails() = assertEquals(Action.FAIL, decide(40 * 60_000L, 45 * 60_000L))
+    @Test fun killedForFortyMinutesStillResumes() = assertEquals(Action.RESUME, decide(40 * 60_000L, 45 * 60_000L))
+
+    @Test fun killedForMoreThanFourHoursFails() = assertEquals(Action.FAIL, decide(4 * 3_600_000L + 60_000L, 5 * 3_600_000L))
 
     @Test fun windowIsClampedToAtLeastFiveMinutes() = assertEquals(Action.RESUME, decide(2 * 60_000L, 4 * 60_000L, autoStop = 0))
 
-    @Test fun windowIsClampedToAtMostAnHour() = assertEquals(Action.FAIL, decide(70 * 60_000L, 61 * 60_000L, autoStop = 999))
+    @Test fun threeAndAHalfHoursOffStillResumes() = assertEquals(Action.RESUME, decide(210 * 60_000L, 215 * 60_000L, autoStop = 999))
 }

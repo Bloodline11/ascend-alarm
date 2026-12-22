@@ -67,7 +67,8 @@ class EngineStateStore(context: Context) {
 
     fun handledDays(): Set<Long> {
         val days = ledgerState.value.map { it.epochDay }.toMutableSet()
-        sessionState.value?.takeIf { !it.isTest }?.let { days += it.epochDay }
+        // A morning whose MAIN alarm has not fired yet (soft wake in progress) is NOT handled: the MAIN alarm must stay armed.
+        sessionState.value?.takeIf { !it.isTest && it.mainFired }?.let { days += it.epochDay }
         return days
     }
 
@@ -120,6 +121,21 @@ class EngineStateStore(context: Context) {
             prefs.edit().putLong(K_TEST_DONE, value).commit()
         }
 
+    /**
+     * Set synchronously (commit) by the ring service's SHUTDOWN receiver while a morning is active: the phone was switched off
+     * or restarted mid-morning at this time. Read at boot to ring immediately.
+     */
+    var shutdownMidMorningAtMs: Long
+        get() = prefs.getLong(K_SHUTDOWN, 0L)
+        set(value) {
+            prefs.edit().putLong(K_SHUTDOWN, value).commit()
+        }
+
+    /** A MAIN alarm that passed unhandled while nothing rang (phone off, app stopped). reconcile() rings for it within 4 hours. */
+    var pendingMissed: ArmedAlarm?
+        get() = read(K_MISSED, ArmedAlarm.serializer())
+        @Synchronized set(value) = write(K_MISSED, ArmedAlarm.serializer(), value)
+
     var backupAlarmKey: String?
         get() = prefs.getString(K_BACKUP, null)
         set(value) {
@@ -157,6 +173,8 @@ class EngineStateStore(context: Context) {
         const val K_PENDING_RECORDS = "pending_records"
         const val K_PENDING_EVENTS = "pending_events"
         const val K_BACKUP = "backup_key"
+        const val K_SHUTDOWN = "shutdown_mid_morning"
+        const val K_MISSED = "pending_missed"
         const val K_TEST_AT = "test_at"
         const val K_TEST_DONE = "test_done"
         val RECORDS = ListSerializer(WakeRecord.serializer())

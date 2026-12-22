@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter
 object Notifications {
     const val CH_RING = "ascend_ring"
     const val CH_CHECK = "ascend_wake_check"
-    const val CH_PRE = "ascend_pre_alarm"
+    const val CH_PRE = "ascend_pre_alarm2"
     const val CH_BEDTIME = "ascend_bedtime"
     const val CH_STATUS = "ascend_status"
 
@@ -47,7 +47,7 @@ object Notifications {
             listOf(
                 silent(CH_RING, "Alarm ringing", NotificationManager.IMPORTANCE_HIGH, "Shows the alarm screen. Sound comes from the app."),
                 silent(CH_CHECK, "Wake-Up Check", NotificationManager.IMPORTANCE_HIGH, "Asks you to confirm you are still awake."),
-                silent(CH_PRE, "Pre-alarm", NotificationManager.IMPORTANCE_DEFAULT, "Gentle tone before the main alarm."),
+                silent(CH_PRE, "Pre-alarm", NotificationManager.IMPORTANCE_HIGH, "Gentle tone before the main alarm."),
                 NotificationChannel(CH_BEDTIME, "Bedtime reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "When to go to bed for tomorrow's wake time."
                 },
@@ -112,11 +112,11 @@ object Notifications {
             .build()
     }
 
-    /** Opens the ring screen. Nothing on this notification can pass the check: only the in-app sums can. */
+    /** Opens the ring screen. Nothing on this notification can pass the check: only the proof in the app can. */
     fun wakeCheck(context: Context, secondsToRespond: Int): Notification = NotificationCompat.Builder(context, CH_CHECK)
         .setSmallIcon(R.drawable.ic_stat_ascend)
         .setContentTitle("Wake-Up Check")
-        .setContentText("Open and solve 2 sums within $secondsToRespond seconds or the alarm rings again")
+        .setContentText("Open it and prove you are up within ${secondsToRespond / 60} min ${secondsToRespond % 60} s, or the full alarm rings")
         .setCategory(NotificationCompat.CATEGORY_ALARM)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -127,16 +127,42 @@ object Notifications {
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         .build()
 
+    /** The soft wake. "I'm up" lives on the ring screen and needs awake proof; the notification cannot pass it. */
     fun preAlarm(context: Context, ringsAt: LocalTime? = null): Notification {
         val at = ringsAt?.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+        val screen = ringScreen(context)
         return NotificationCompat.Builder(context, CH_PRE)
             .setSmallIcon(R.drawable.ic_stat_ascend)
             .setContentTitle(if (at != null) "Soft wake. Your alarm rings at $at" else "Soft wake. Your alarm rings soon")
-            .setContentText("A gentle tone to ease you awake. This is not your alarm yet.")
+            .setContentText("Open it and prove you are up to skip the quiz. This is not your alarm yet.")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
-            .addAction(0, "Stop soft wake", serviceAction(context, RingService.ACTION_STOP_PRE, 5))
+            .setContentIntent(screen)
+            .setFullScreenIntent(screen, true)
+            .addAction(0, "Stop soft tone", serviceAction(context, RingService.ACTION_STOP_PRE, 5))
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
+    }
+
+    /** Silent, between a snooze or checks. Shows when the next one is due. Opening it does not pass anything. */
+    fun morningWatch(context: Context, nextAt: LocalTime?, snoozed: Boolean): Notification {
+        val at = nextAt?.format(hhmm)
+        return NotificationCompat.Builder(context, CH_STATUS)
+            .setSmallIcon(R.drawable.ic_stat_ascend)
+            .setContentTitle(if (snoozed) "Snoozed" else "Stay up")
+            .setContentText(
+                when {
+                    at == null -> "Morning in progress"
+                    snoozed -> "Alarm rings again at $at"
+                    else -> "Next Wake-Up Check at $at"
+                },
+            )
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setOngoing(true)
+            .setContentIntent(ringScreen(context))
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }

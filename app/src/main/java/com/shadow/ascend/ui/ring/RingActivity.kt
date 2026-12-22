@@ -67,9 +67,16 @@ class RingActivity : ComponentActivity() {
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_MUTE) {
             val phase = applicationContext.container.state.session.value?.phase
-            if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE) return true
+            if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE || phase == RingPhase.PRE_RINGING) return true
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    /** Losing focus (shade pulled down, another window, screen off) puts the alarm back to full volume at once. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        RingController.windowFocused = hasFocus
+        if (!hasFocus) RingController.taskLeave()
     }
 
     private fun showOverLockScreen() {
@@ -91,7 +98,7 @@ class RingActivity : ComponentActivity() {
         RingController.activityVisible = true
         // If the service could not be started from the alarm, start it now that we are visible.
         val phase = applicationContext.container.state.session.value?.phase
-        if (!RingController.isServiceRunning && (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE)) {
+        if (!RingController.isServiceRunning && (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE || phase == RingPhase.PRE_RINGING)) {
             RingController.sync(this)
         }
         // A force stop would wipe Ascend's own alarms, so put a second alarm in the Clock app right now.
@@ -100,6 +107,7 @@ class RingActivity : ComponentActivity() {
 
     override fun onPause() {
         RingController.activityVisible = false
+        RingController.taskLeave()
         super.onPause()
     }
 

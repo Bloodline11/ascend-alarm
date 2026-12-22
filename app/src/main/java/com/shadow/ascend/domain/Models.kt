@@ -100,15 +100,15 @@ enum class VibrationPattern(val label: String) {
 }
 
 /**
- * How loud the alarm stays while you are actively solving the mission. It goes back to full as soon as you stop
- * touching the screen for [WakeCheckRules.SOLVE_IDLE_MS], so a dozed-off hand cannot silence it.
+ * How loud the alarm is while you work on the task after pressing Start. It goes back to full when you stall, run out of
+ * time, leave the screen or keep getting answers wrong (see [TaskVolumeGovernor]); touching the screen never keeps it quiet.
  * [factor] multiplies the playing volume (the phone's own alarm volume is left alone).
  */
 @Serializable
 enum class SolveVolume(val label: String, val factor: Float) {
     FULL("Full", 1f),
     LOWER("Lower", 0.35f),
-    QUIET("Quiet", 0.12f),
+    QUIET("Quiet", 0.15f),
     SILENT("Silent", 0f),
 }
 
@@ -121,11 +121,11 @@ data class AlarmConfig(
     val vibration: VibrationPattern = VibrationPattern.ESCALATING,
     val maxSnoozes: Int = 1,
     val snoozeMinutes: Int = 7,
-    val wakeChecks: Int = 2,
+    val wakeChecks: Int = 3,
     /** True once the user changed the number of checks themselves. Lets the old default of 1 move to 2. */
     val wakeChecksUserSet: Boolean = false,
     val wakeCheckIntervalMinutes: Int = 5,
-    val wakeCheckResponseSeconds: Int = 60,
+    val wakeCheckResponseSeconds: Int = 180,
     val soundUri: String? = null,
     val rotateSounds: Boolean = true,
     val backupClockAlarm: Boolean = false,
@@ -138,19 +138,48 @@ data class AlarmConfig(
     /** Loudness boost (+6 dB). Null means the default, which is on. */
     val loudnessBoost: Boolean? = null,
     /** Alarm volume while you are solving the mission. Lower is the old fixed behaviour (35 %). */
-    val solveVolume: SolveVolume = SolveVolume.LOWER,
-    /** Wake-Up Check starts quiet and goes to full volume if you have not responded within [WakeCheckRules.QUIET_MS]. */
-    val quietWakeCheck: Boolean = true,
+    val solveVolume: SolveVolume = SolveVolume.QUIET,
+    /** Off by default: a check starts loud and ramps to full over about 15 s. */
+    val quietWakeCheck: Boolean = false,
+    /** What counts as proof he is awake for the pre-alarm and every Wake-Up Check. */
+    val proofMode: ProofMode = ProofMode.AUTO,
+    /** Minutes between checks after the first (5 to 10). */
+    val checkSpacingMinutes: Int = 7,
+    /** Total time for a task before the alarm goes back to full. 0 means the default for each task type (90 s or 3 min). */
+    val taskLimitSeconds: Int = 0,
+    /** Settings schema version, see [migrated]. */
+    val configVersion: Int = 0,
 ) {
-    /** Installs from before the 2-check default: a stored 1 that the user never chose becomes 2. */
-    fun migrated(): AlarmConfig = if (wakeChecks == 1 && !wakeChecksUserSet) copy(wakeChecks = 2) else this
+    /**
+     * v1 (this release): the quiet-while-solving level is Quiet, the quiet Wake-Up Check is off, 3 checks (unless he chose
+     * a number himself) and the check response window is at least 150 s, because a check now needs him out of bed.
+     */
+    fun migrated(): AlarmConfig {
+        if (configVersion >= CONFIG_VERSION) return if (wakeChecks == 1 && !wakeChecksUserSet) copy(wakeChecks = 3) else this
+        return copy(
+            solveVolume = SolveVolume.QUIET,
+            quietWakeCheck = false,
+            wakeChecks = if (wakeChecksUserSet || wakeChecks == 0) wakeChecks else 3,
+            wakeCheckResponseSeconds = wakeCheckResponseSeconds.coerceAtLeast(150),
+            configVersion = CONFIG_VERSION,
+        )
+    }
 
     val safeMaxSnoozes: Int get() = maxSnoozes.coerceIn(0, 2)
     val safeSnoozeMinutes: Int get() = snoozeMinutes.coerceIn(5, 9)
-    val safeWakeChecks: Int get() = wakeChecks.coerceIn(0, 3)
+    val safeWakeChecks: Int get() = wakeChecks.coerceIn(0, 4)
+    val safeCheckSpacing: Int get() = checkSpacingMinutes.coerceIn(5, 10)
+    /** Checks that run in a soft-wake morning: the final one at main time always exists. */
+    val softWakeChecks: Int get() = safeWakeChecks.coerceAtLeast(1)
+    val checkWindowSeconds: Int get() = wakeCheckResponseSeconds.coerceIn(30, 300)
+    fun taskLimitMs(heavy: Boolean): Long = if (taskLimitSeconds <= 0) ProofRules.defaultTaskLimitMs(heavy) else taskLimitSeconds.coerceIn(30, 600) * 1000L
     val safeWakeCheckInterval: Int get() = wakeCheckIntervalMinutes.coerceIn(5, 15)
     val safePreAlarmMinutes: Int get() = preAlarmMinutes.coerceIn(10, 20)
     val safeRampSeconds: Int get() = rampSeconds.coerceIn(10, 30)
+
+    companion object {
+        const val CONFIG_VERSION = 1
+    }
 }
 
 /** A one-off change for a single date. [minuteOfDay] null means no alarm that day. */

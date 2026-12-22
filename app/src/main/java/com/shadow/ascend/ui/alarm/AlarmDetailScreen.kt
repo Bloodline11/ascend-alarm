@@ -53,6 +53,7 @@ import com.shadow.ascend.alarm.Tones
 import com.shadow.ascend.domain.AlarmConfig
 import com.shadow.ascend.domain.AppSettings
 import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.domain.ProofMode
 import com.shadow.ascend.domain.SolveVolume
 import com.shadow.ascend.domain.VibrationPattern
 import com.shadow.ascend.domain.WakeCheckRules
@@ -239,7 +240,7 @@ fun AlarmDetailScreen(
             )
         }
         item {
-            SectionLabel("While you solve")
+            SectionLabel("While you work on the task")
             val levels = SolveVolume.entries
             Column(Modifier.padding(bottom = AscendSpace.s)) {
                 SegmentedControl(
@@ -248,13 +249,17 @@ fun AlarmDetailScreen(
                     onSelect = { i -> up { it.copy(solveVolume = levels[i]) } },
                 )
             }
-            GroupFooter("How loud the alarm stays while you tap the mission. Stop touching the screen for ${WakeCheckRules.SOLVE_IDLE_MS / 1000} s and it goes back to full. Vibration keeps going.")
+            GroupFooter("Full until you press Start. Then this level while you make real progress. Back to full after 30 s without progress, when you leave the screen, run out of time or get answers wrong. Taps do not count.")
+            Text("Task time limit", style = AscendType.body, color = AscendColors.textPrimary, modifier = Modifier.padding(horizontal = 4.dp, vertical = AscendSpace.s))
+            val limits = listOf(0, 60, 120, 180, 300)
+            ChipRow(listOf("Auto", "1 min", "2 min", "3 min", "5 min"), limits.indexOf(a.taskLimitSeconds).coerceAtLeast(0), { i -> up { it.copy(taskLimitSeconds = limits[i]) } })
+            GroupFooter("Auto is 90 s for maths and typing, 3 min for scan and steps.")
         }
         item {
             SectionLabel("Soft wake")
             ListGroup(
                 rows = buildList<@Composable () -> Unit> {
-                    add { SwitchRow("Soft wake", a.preAlarmEnabled, { v -> up { it.copy(preAlarmEnabled = v) } }, supporting = "A gentle tone first so the main alarm meets lighter sleep.") }
+                    add { SwitchRow("Soft wake", a.preAlarmEnabled, { v -> up { it.copy(preAlarmEnabled = v) } }, supporting = "Wake on the soft alarm? Prove you're up and skip the quiz. Miss a check and the full alarm rings.") }
                     if (a.preAlarmEnabled) {
                         add {
                             Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
@@ -304,8 +309,8 @@ fun AlarmDetailScreen(
                         SwitchRow(
                             "Wake-Up Check",
                             a.safeWakeChecks > 0,
-                            { v -> up { it.copy(wakeChecks = if (v) 2 else 0, wakeChecksUserSet = true) } },
-                            supporting = "Proves you stayed up after the mission.",
+                            { v -> up { it.copy(wakeChecks = if (v) 3 else 0, wakeChecksUserSet = true) } },
+                            supporting = "Proves you stayed up. Each check needs you out of bed.",
                         )
                     }
                     if (a.safeWakeChecks > 0) {
@@ -313,7 +318,7 @@ fun AlarmDetailScreen(
                             Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
                                 Text("Checks", style = AscendType.body, color = AscendColors.textPrimary)
                                 Spacer(Modifier.height(AscendSpace.s))
-                                SegmentedControl(listOf("1", "2", "3"), a.safeWakeChecks - 1, { i -> up { it.copy(wakeChecks = i + 1, wakeChecksUserSet = true) } })
+                                SegmentedControl(listOf("1", "2", "3", "4"), a.safeWakeChecks - 1, { i -> up { it.copy(wakeChecks = i + 1, wakeChecksUserSet = true) } })
                             }
                         }
                         add {
@@ -321,7 +326,7 @@ fun AlarmDetailScreen(
                                 "Quiet at first",
                                 a.quietWakeCheck,
                                 { v -> up { it.copy(quietWakeCheck = v) } },
-                                supporting = "The check rings quietly, then at full volume if you have not answered in ${WakeCheckRules.QUIET_MS / 1000} s.",
+                                supporting = "Off: a check starts loud and reaches full in about 15 s. On: quiet first, full after ${WakeCheckRules.QUIET_MS / 1000} s.",
                             )
                         }
                         add {
@@ -331,10 +336,25 @@ fun AlarmDetailScreen(
                                 ChipRow(opts.map { "+$it min" }, opts.indexOf(a.safeWakeCheckInterval), { i -> up { it.copy(wakeCheckIntervalMinutes = opts[i]) } })
                             }
                         }
+                        add {
+                            Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
+                                Text("Spacing", style = AscendType.body, color = AscendColors.textPrimary)
+                                val opts = listOf(5, 7, 10)
+                                ChipRow(opts.map { "$it min" }, opts.indexOf(a.safeCheckSpacing).coerceAtLeast(0), { i -> up { it.copy(checkSpacingMinutes = opts[i]) } })
+                            }
+                        }
+                        add {
+                            Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
+                                Text("Proof you are up", style = AscendType.body, color = AscendColors.textPrimary)
+                                Spacer(Modifier.height(AscendSpace.s))
+                                val modes = ProofMode.entries
+                                SegmentedControl(modes.map { it.label }, modes.indexOf(a.proofMode), { i -> up { it.copy(proofMode = modes[i]) } })
+                            }
+                        }
                     }
                 },
             )
-            GroupFooter("Solve 2 sums within ${a.wakeCheckResponseSeconds} s or the alarm rings again.")
+            GroupFooter("Prove you are up within ${a.checkWindowSeconds / 60} min ${a.checkWindowSeconds % 60} s of each check, or the full alarm and quiz ring. The last check is at your alarm time.")
         }
         item {
             SectionLabel("Backup")

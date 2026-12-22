@@ -8,6 +8,7 @@ import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import com.shadow.ascend.container
 import com.shadow.ascend.data.RingPhase
+import com.shadow.ascend.domain.TaskVolumeGovernor
 
 /** Process-wide link between the morning state machine, the ringing service and the ring screen. */
 object RingController {
@@ -24,6 +25,59 @@ object RingController {
     var lastInteractionAtMs: Long = 0L
         private set
 
+    /**
+     * Test seam only: instrumented tests run inside the app process and cannot walk or scan, so they can pick the proof type.
+     * Nothing in the app or its settings sets this, so it cannot weaken a real morning.
+     */
+    @Volatile
+    var proofOverrideForTest: com.shadow.ascend.domain.ProofType? = null
+
+    /** False while another window or the shade has focus: leaving the task puts the alarm back to full. */
+    @Volatile
+    var windowFocused: Boolean = true
+
+    @Volatile
+    private var governor: TaskVolumeGovernor? = null
+
+    private fun nowMs() = System.currentTimeMillis()
+
+    /** A new ring, check or soft wake began: loud until he presses Start. */
+    fun beginTask(quietOnFirstStart: Boolean, limitMs: Long) {
+        governor = TaskVolumeGovernor(quietOnFirstStart, limitMs)
+    }
+
+    /** Start was pressed (or the check's Start). [limitMs] is the total time for this kind of task. */
+    fun taskStart(limitMs: Long) {
+        governor?.onStart(nowMs(), limitMs)
+        service?.onInteraction()
+    }
+
+    /** Real progress only: a correct answer, a counted step, a successful scan. Never a touch. */
+    fun taskProgress() {
+        governor?.onProgress(nowMs())
+        service?.onInteraction()
+    }
+
+    fun taskNewTask(limitMs: Long) {
+        governor?.onNewTask(nowMs(), limitMs)
+    }
+
+    fun taskWrong() {
+        governor?.onWrong(nowMs())
+        service?.onInteraction()
+    }
+
+    fun taskLeave() {
+        governor?.onLeave(nowMs())
+    }
+
+    val taskStarted: Boolean get() = governor?.started == true
+
+    /** True when the alarm may play at the quiet task level right now. */
+    fun taskQuiet(): Boolean = governor?.quiet(nowMs()) == true
+
+    val taskState: TaskVolumeGovernor.State get() = governor?.state ?: TaskVolumeGovernor.State.WAITING
+
     fun interaction() {
         lastInteractionAtMs = System.currentTimeMillis()
         service?.onInteraction()
@@ -38,7 +92,12 @@ object RingController {
             return
         }
         val phase = context.container.state.session.value?.phase
-        if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE) start(context, RingService.ACTION_SYNC)
+        val session = context.container.state.session.value
+        if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE ||
+            (session != null && !session.isTest && (phase == RingPhase.SNOOZED || phase == RingPhase.WAKE_CHECK_PENDING))
+        ) {
+            start(context, RingService.ACTION_SYNC)
+        }
     }
 
     fun startPreAlarm(context: Context) = start(context, RingService.ACTION_PRE)
@@ -78,7 +137,8 @@ object RingController {
         } catch (e: Throwable) {
             // ForegroundServiceStartNotAllowedException and friends: the system itself must still make noise.
             log.log("error", "Ring service failed to start: ${e.javaClass.simpleName} ${e.message}")
-            if (action != RingService.ACTION_PRE) Notifications.postRingFallback(context)
+            val phase = context.container.state.session.value?.phase
+            if (phase == RingPhase.RINGING || phase == RingPhase.WAKE_CHECK_ACTIVE) Notifications.postRingFallback(context)
         }
         if (action != RingService.ACTION_PRE) scheduleRingCheck(context)
     }

@@ -3,6 +3,7 @@ package com.shadow.ascend.ui.preview
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -41,7 +42,7 @@ import com.shadow.ascend.ui.reliability.ReliabilityScreen
 import com.shadow.ascend.ui.ring.DawnBackground
 import com.shadow.ascend.ui.ring.MorningScreen
 import com.shadow.ascend.ui.ring.RingingScreen
-import com.shadow.ascend.ui.ring.WakeCheckScreen
+import com.shadow.ascend.ui.ring.ProofScreen
 import com.shadow.ascend.ui.settings.SettingsActions
 import com.shadow.ascend.ui.settings.SettingsScreen
 import com.shadow.ascend.ui.stats.StatsActions
@@ -158,7 +159,29 @@ object Screens {
         MotionLayout(count = 31, target = 50, steps = false, idleWarning = false, magnitude = 2.6f, threshold = 2.2f)
     }
 
-    @Composable fun wakeCheck() = WakeCheckScreen(secondsLeft = 54, totalSeconds = 60, onUp = { true })
+    /** A Wake-Up Check before Start: loud, one big button. */
+    @Composable fun wakeCheck() = ProofScreen(
+        title = "Still up?", subtitle = "Get out of bed and scan your code.", step = "Check 2 of 3",
+        secondsLeft = 154, totalSeconds = 180, started = false, onStart = {},
+    ) { }
+
+    /** The awake proof under way: walking, with the alarm held at full because progress stalled. */
+    @Composable fun proof() = ProofScreen(
+        title = "Soft wake", subtitle = "Get out of bed. Walk 30 steps, then type a code. Skips the quiz.", step = null,
+        secondsLeft = null, totalSeconds = 180, started = true,
+        volumeNote = "Alarm at full volume. Press Start to quiet it.", onQuiet = {}, onStart = {},
+    ) {
+        MotionLayout(count = 18, target = 30, steps = true, idleWarning = false, magnitude = null, threshold = 2.2f)
+    }
+
+    /** The quiz after the alarm went back to full: the task stays, Start earns the quiet again. */
+    @Composable fun taskStalled() = MissionPreviewFrame {
+        androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            androidx.compose.material3.Text("Alarm at full volume. Press Start to quiet it.", style = com.shadow.ascend.ui.theme.AscendType.label, color = com.shadow.ascend.ui.theme.AscendColors.warn, modifier = Modifier.weight(1f))
+            com.shadow.ascend.ui.components.TextAction("Start", {}, color = com.shadow.ascend.ui.theme.AscendColors.textPrimary)
+        }
+        MathLayout("37 + 48", "8", errorFlash = false, shakeOffset = 0f, onDigit = {}, onClear = {}, onDone = {})
+    }
 
     @Composable fun morning() = MorningScreen(
         m = Samples.morning,
@@ -211,6 +234,7 @@ private const val H = 780
 @Preview(name = "Steps", widthDp = W, heightDp = H) @Composable private fun PSteps() = PreviewFrame { Screens.steps() }
 @Preview(name = "Shake", widthDp = W, heightDp = H) @Composable private fun PShake() = PreviewFrame { Screens.shake() }
 @Preview(name = "Wake-Up Check", widthDp = W, heightDp = H) @Composable private fun PCheck() = PreviewFrame { Screens.wakeCheck() }
+@Preview(name = "Awake proof", widthDp = W, heightDp = H) @Composable private fun PProof() = PreviewFrame { Screens.proof() }
 @Preview(name = "Morning", widthDp = W, heightDp = H) @Composable private fun PMorning() = PreviewFrame { Screens.morning() }
 @Preview(name = "Reliability", widthDp = W, heightDp = H) @Composable private fun PReliability() = PreviewFrame { Screens.reliability() }
 @Preview(name = "Settings", widthDp = W, heightDp = H) @Composable private fun PSettings() = PreviewFrame { Screens.settings() }

@@ -19,7 +19,29 @@ object RecoveryPolicy {
         autoStopMinutes: Int,
     ): Action {
         if (serviceRunning || nowMs - heartbeatAtMs <= KILLED_AFTER_MS) return Action.NONE
-        val window = autoStopMinutes.coerceIn(5, 60) * 60_000L
-        return if (nowMs - phaseStartedAtMs < window) Action.RESUME else Action.FAIL
+        // The 4 h window, not the 30 min auto-stop: a long gap (phone off, app stopped) must not discard the morning.
+        return forUnfinished(nowMs, maxOf(heartbeatAtMs, phaseStartedAtMs))
     }
+
+    /** A morning left unfinished (phone off, app killed) is still rung for up to this long. It is recorded as a fail, never discarded. */
+    const val BOOT_WINDOW_MS = 4 * 3_600_000L
+
+    /** Give the system this long to fire a due alarm before reconcile() steps in. */
+    const val MISSED_GRACE_MS = 2 * 60_000L
+
+    enum class Missed { NONE, RING, RECORD_FAIL }
+
+    /** The MAIN alarm time [triggerMs] passed with nothing ringing and no morning recorded. */
+    fun forMissedMain(nowMs: Long, triggerMs: Long): Missed = when {
+        nowMs <= triggerMs + MISSED_GRACE_MS -> Missed.NONE
+        nowMs - triggerMs <= BOOT_WINDOW_MS -> Missed.RING
+        else -> Missed.RECORD_FAIL
+    }
+
+    /**
+     * An unfinished morning after a reboot (or any time the service is gone and the system did not bring it back).
+     * [lastActivityAtMs] is the newest of the heartbeat, the phase start and the due time of a pending check or snooze.
+     */
+    fun forUnfinished(nowMs: Long, lastActivityAtMs: Long): Action =
+        if (nowMs - lastActivityAtMs <= BOOT_WINDOW_MS) Action.RESUME else Action.FAIL
 }

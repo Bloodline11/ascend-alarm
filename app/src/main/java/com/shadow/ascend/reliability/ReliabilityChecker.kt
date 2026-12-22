@@ -21,6 +21,9 @@ import com.shadow.ascend.alarm.Notifications
 import com.shadow.ascend.data.AlarmKind
 import com.shadow.ascend.data.EngineStateStore
 import com.shadow.ascend.data.SettingsStore
+import com.shadow.ascend.domain.ProofCaps
+import com.shadow.ascend.domain.ProofMode
+import com.shadow.ascend.domain.ProofPolicy
 import com.shadow.ascend.domain.mission.Capabilities
 import com.shadow.ascend.domain.mission.MissionType
 
@@ -37,6 +40,7 @@ enum class CheckId {
     OVERLAY,
     DND_ACCESS,
     ALARM_ARMED,
+    AWAKE_PROOF,
 }
 
 /** How the UI fixes a row: ask for a runtime permission, open a settings screen, or re-arm. */
@@ -79,10 +83,21 @@ class ReliabilityChecker(
         )
     }
 
+    /** What awake proof this phone can do right now. Missing camera or activity-recognition permission shows up here. */
+    fun proofCaps(): ProofCaps {
+        val cap = capabilities()
+        return ProofCaps(
+            camera = cap.camera,
+            codeRegistered = !settings.current.registeredCode.isNullOrBlank(),
+            steps = cap.stepDetector || cap.accelerometer,
+        )
+    }
+
     fun check(): List<CheckRow> {
         val s = settings.current
-        val usesQr = s.missions.any { it.type == MissionType.QR }
-        val usesSteps = s.missions.any { it.type == MissionType.STEPS }
+        val proofMode = s.alarm.proofMode
+        val usesQr = s.missions.any { it.type == MissionType.QR } || (s.alarm.safeWakeChecks > 0 || s.alarm.preAlarmEnabled) && proofMode != ProofMode.STEPS
+        val usesSteps = s.missions.any { it.type == MissionType.STEPS } || (s.alarm.safeWakeChecks > 0 || s.alarm.preAlarmEnabled) && proofMode != ProofMode.SCAN
         val rows = mutableListOf<CheckRow>()
 
         val notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
@@ -163,15 +178,15 @@ class ReliabilityChecker(
 
         rows += CheckRow(
             CheckId.CAMERA, "Camera",
-            if (usesQr) "Needed for your QR / barcode mission." else "Only needed for the QR / barcode mission.",
+            if (usesQr) "Needed to scan your code for the awake proof and missions." else "Only needed for the code scan.",
             granted(Manifest.permission.CAMERA), usesQr, Fix.Permission(Manifest.permission.CAMERA),
         )
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             rows += CheckRow(
                 CheckId.ACTIVITY_RECOGNITION, "Physical activity",
-                if (usesSteps) "Lets the steps mission use the step sensor (motion fallback otherwise)." else "Only used by the steps mission.",
-                granted(Manifest.permission.ACTIVITY_RECOGNITION), false, Fix.Permission(Manifest.permission.ACTIVITY_RECOGNITION),
+                if (usesSteps) "Lets the step proof use the step sensor. Without it a weaker motion sensor is used." else "Only used by the steps proof.",
+                granted(Manifest.permission.ACTIVITY_RECOGNITION), usesSteps, Fix.Permission(Manifest.permission.ACTIVITY_RECOGNITION),
             )
         }
 
@@ -187,6 +202,14 @@ class ReliabilityChecker(
             "Optional. Lets the alarm channel bypass Do Not Disturb.",
             nm?.isNotificationPolicyAccessGranted == true, false,
             Fix.OpenSettings(listOf(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))),
+        )
+
+        val caps = proofCaps()
+        rows += CheckRow(
+            CheckId.AWAKE_PROOF, "Awake proof",
+            ProofPolicy.describe(proofMode, caps),
+            !ProofPolicy.degraded(proofMode, caps) && (caps.scan || caps.steps), true,
+            if (!caps.camera) Fix.Permission(Manifest.permission.CAMERA) else Fix.OpenSettings(listOf(appDetails())),
         )
 
         val armedOk = !s.plan.enabled || (state.armed.value != null && scheduler.isArmed(AlarmKind.MAIN))

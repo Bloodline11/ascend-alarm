@@ -24,6 +24,9 @@ enum class AlarmKind(val requestCode: Int) {
 
 @Serializable
 enum class RingPhase {
+    /** Soft wake: the gentle pre-alarm is playing and "I'm up" (needs awake proof) is on screen. The main alarm stays armed. */
+    PRE_RINGING,
+
     /** Full alarm with mission on screen. */
     RINGING,
 
@@ -61,7 +64,20 @@ data class RingSession(
     val killed: Boolean = false,
     /** When this Wake-Up Check's screen first showed. The response window and the 5 s minimum count from here. */
     val checkShownAtMs: Long? = null,
-)
+    /** False until the MAIN alarm time has fired for this morning. While false, the MAIN alarm stays armed and the day is not "handled". */
+    val mainFired: Boolean = true,
+    /** Planned times (epoch ms) of this morning's checks. The last one is the final check. Empty means the old quiz-then-checks flow is not planned yet. */
+    val checkTimes: List<Long> = emptyList(),
+    /** First time he proved he was awake this morning (pre-alarm proof or the quiz). This is the recorded wake time. */
+    val awakeProvedAtMs: Long? = null,
+    /** He proved he was up on the pre-alarm and skipped the quiz. */
+    val softWake: Boolean = false,
+) {
+    /** The check he is on is the last one: passing it ends the morning. */
+    val isFinalCheck: Boolean get() = checkTimes.isNotEmpty() && wakeChecksPassed >= checkTimes.size - 1
+    /** The morning is not over: the service must keep watching (and a shutdown must be noted). */
+    val isActiveMorning: Boolean get() = !isTest
+}
 
 /** What scheduleNext() last armed, used for missed-alarm detection and self-heal. */
 @Serializable

@@ -7,6 +7,9 @@ import com.shadow.ascend.data.RingPhase
 import com.shadow.ascend.data.RingSession
 import com.shadow.ascend.data.SettingsStore
 import com.shadow.ascend.domain.BackupClockRules
+import com.shadow.ascend.domain.CheckSchedule
+import com.shadow.ascend.domain.ProofType
+import com.shadow.ascend.domain.ProofRules
 import com.shadow.ascend.domain.DayKind
 import com.shadow.ascend.domain.Feel
 import com.shadow.ascend.domain.OutcomeClassifier
@@ -37,22 +40,14 @@ class WakeFlow(
     fun onAlarmFired(kind: AlarmKind, epochDay: Long, lead: Int) {
         when (kind) {
             AlarmKind.MAIN -> startMain(epochDay)
-            AlarmKind.PRE -> if (state.session.value == null && settings.current.plan.enabled) {
-                RingController.startPreAlarm(context)
-            }
+            AlarmKind.PRE -> startPre(epochDay)
             AlarmKind.SNOOZE -> {
                 val s = state.session.value
                 if (s != null && s.phase == RingPhase.SNOOZED) enterRinging(s, missedCheck = false)
             }
             AlarmKind.WAKE_CHECK -> {
                 val s = state.session.value
-                if (s != null && s.phase == RingPhase.WAKE_CHECK_PENDING) {
-                    state.setSession(
-                        s.copy(phase = RingPhase.WAKE_CHECK_ACTIVE, phaseStartedAtMs = now(), heartbeatAtMs = now(), nextAtMs = null, checkShownAtMs = null),
-                    )
-                    scheduler.armRescue(s.epochDay)
-                    RingController.sync(context)
-                }
+                if (s != null && s.phase == RingPhase.WAKE_CHECK_PENDING) activateCheck(s)
             }
             AlarmKind.TEST -> startTest()
             AlarmKind.TEST_BACKUP -> {
@@ -64,7 +59,10 @@ class WakeFlow(
             }
             AlarmKind.MAIN_BACKUP -> {
                 val armed = state.armed.value
-                if (armed != null && armed.epochDay == epochDay && state.session.value == null &&
+                val sess = state.session.value
+                // Also covers a soft wake that never saw the MAIN alarm: startMain turns it into the full alarm or the final check.
+                val eligible = sess == null || (!sess.isTest && sess.epochDay == epochDay && !sess.mainFired)
+                if (armed != null && armed.epochDay == epochDay && eligible &&
                     state.ledger.value.none { it.epochDay == epochDay } && settings.current.plan.enabled
                 ) {
                     state.log("heal", "Main alarm had not started, backup alarm ringing now")
@@ -77,13 +75,29 @@ class WakeFlow(
     }
 
     private fun startMain(epochDay: Long) {
-        val existing = state.session.value
-        if (existing != null && !existing.isTest && existing.epochDay == epochDay) {
-            RingController.sync(context)
-            return
+        var existing = state.session.value
+        val same = existing
+        if (same != null && !same.isTest && same.epochDay == epochDay) {
+            when {
+                // The soft tone was never answered with proof: the normal alarm and quiz take over, nothing is recorded for the pre-alarm.
+                same.phase == RingPhase.PRE_RINGING -> {
+                    state.log("ring", "Main alarm reached while the soft wake was ringing: full alarm")
+                    state.setSession(null)
+                    existing = null
+                }
+                // He proved he was up on the soft alarm: this is the time of the final check, not a new quiz.
+                !same.mainFired -> {
+                    onMainDuringSoft(same)
+                    return
+                }
+                else -> {
+                    RingController.sync(context)
+                    return
+                }
+            }
         }
         // Finish the old morning without stopping the service: it switches straight to the new ring.
-        if (existing != null) finalize(existing, reason = "Superseded by the next alarm", syncService = false)
+        existing?.let { finalize(it, reason = "Superseded by the next alarm", syncService = false) }
         if (state.ledger.value.any { it.epochDay == epochDay }) {
             scheduler.scheduleNext("duplicate fire")
             return
@@ -95,7 +109,10 @@ class WakeFlow(
         }
         val date = LocalDate.ofEpochDay(epochDay)
         val n = now()
-        val scheduled = state.armed.value?.takeIf { it.epochDay == epochDay }?.triggerAtMs ?: n
+        val scheduled = (state.pendingMissed?.takeIf { it.epochDay == epochDay } ?: state.armed.value?.takeIf { it.epochDay == epochDay })?.triggerAtMs ?: n
+        // Ringing long after its time (phone off, app stopped) is recorded as a fail but still rings and still needs proof.
+        val late = n - scheduled > LATE_FAIL_MS && n - scheduled <= RecoveryPolicy.BOOT_WINDOW_MS
+        state.pendingMissed = null
         state.setSession(
             RingSession(
                 id = n,
@@ -107,11 +124,90 @@ class WakeFlow(
                 firstRingAtMs = n,
                 phaseStartedAtMs = n,
                 heartbeatAtMs = n,
+                killed = late,
             ),
         )
+        if (late) state.log("heal", "Alarm is ${(n - scheduled) / 60_000} min late: ringing now, recorded as a fail")
         state.log("ring", "Alarm ringing for $date")
         scheduler.scheduleNext("rang")
         scheduler.armRescue(epochDay)
+        RingController.sync(context)
+    }
+
+    /** The pre-alarm time: a gentle ring with "I'm up" on screen. It never touches the MAIN alarm, which stays armed. */
+    @Synchronized
+    private fun startPre(epochDay: Long) {
+        val armed = state.armed.value
+        if (state.session.value != null || !settings.current.plan.enabled || armed == null || armed.epochDay != epochDay ||
+            state.ledger.value.any { it.epochDay == epochDay }
+        ) {
+            return
+        }
+        val n = now()
+        state.setSession(
+            RingSession(
+                id = n, epochDay = epochDay, isTest = false,
+                kind = RisePlanner.dayKind(LocalDate.ofEpochDay(epochDay), settings.current.plan, settings.current.overrides),
+                scheduledAtMs = armed.triggerAtMs, phase = RingPhase.PRE_RINGING,
+                firstRingAtMs = n, phaseStartedAtMs = n, heartbeatAtMs = n, mainFired = false,
+            ),
+        )
+        state.log("ring", "Soft wake ringing. Main alarm stays armed for ${Instant.ofEpochMilli(armed.triggerAtMs).atZone(ZoneId.systemDefault()).toLocalTime()}")
+        RingController.startPreAlarm(context)
+    }
+
+    /** The soft tone ended or was stopped without proof: nothing is recorded, the MAIN alarm and quiz are untouched. */
+    @Synchronized
+    fun preAlarmEnded(reason: String) {
+        val s = state.session.value ?: return
+        if (s.phase != RingPhase.PRE_RINGING) return
+        state.setSession(null)
+        state.log("ring", "Soft wake ended without proof ($reason). Main alarm rings at its time")
+    }
+
+    /** "I'm up" on the soft wake, after the awake proof [proof]. Skips the quiz; runs the checks; MAIN stays armed. */
+    @Synchronized
+    fun passPreAlarm(proof: ProofType): Boolean {
+        val s = state.session.value ?: return false
+        if (s.phase != RingPhase.PRE_RINGING) return false
+        val n = now()
+        if (!WakeCheckRules.canPass(s.checkShownAtMs, n, ProofRules.minMs(proof))) {
+            state.log("wake_check", "Soft wake proof rejected: too quick")
+            return false
+        }
+        val cfg = settings.current.alarm
+        val plan = CheckSchedule.plan(n, s.scheduledAtMs, cfg.softWakeChecks, cfg.safeWakeCheckInterval, cfg.safeCheckSpacing)
+        state.setSession(
+            s.copy(
+                phase = RingPhase.WAKE_CHECK_PENDING, softWake = true, mainFired = false, dismissedAtMs = n, awakeProvedAtMs = n,
+                checkTimes = plan, wakeChecksPassed = 0, nextAtMs = plan.first(), phaseStartedAtMs = n, checkShownAtMs = null, missionIndex = 0,
+            ),
+        )
+        scheduler.armAlarmClock(AlarmKind.WAKE_CHECK, plan.first(), s.epochDay)
+        // The safety net: the MAIN alarm is re-armed and stays armed until the final check passes.
+        scheduler.scheduleNext("soft wake proof")
+        state.log("wake_check", "Soft wake proved with $proof. ${plan.size} checks, final at ${Instant.ofEpochMilli(plan.last()).atZone(ZoneId.systemDefault()).toLocalTime().withNano(0)}")
+        RingController.sync(context)
+        return true
+    }
+
+    /** The MAIN time arrived while a soft-wake sequence runs: it becomes the final check (never a fresh quiz). */
+    private fun onMainDuringSoft(s: RingSession) {
+        val fired = s.copy(mainFired = true)
+        state.setSession(fired)
+        state.log("ring", "Main alarm time reached during the soft wake checks")
+        scheduler.scheduleNext("main time during checks")
+        when (fired.phase) {
+            RingPhase.WAKE_CHECK_PENDING -> activateCheck(fired)
+            else -> RingController.sync(context)
+        }
+    }
+
+    private fun activateCheck(s: RingSession) {
+        state.setSession(
+            s.copy(phase = RingPhase.WAKE_CHECK_ACTIVE, phaseStartedAtMs = now(), heartbeatAtMs = now(), nextAtMs = null, checkShownAtMs = null),
+        )
+        scheduler.armRescue(s.epochDay)
         RingController.sync(context)
     }
 
@@ -223,7 +319,7 @@ class WakeFlow(
     }
 
     fun canSnooze(s: RingSession): Boolean =
-        !s.isTest && s.phase == RingPhase.RINGING && s.dismissedAtMs == null &&
+        !s.isTest && s.phase == RingPhase.RINGING && s.dismissedAtMs == null && !s.wakeCheckMissed && !s.killed &&
             s.snoozesUsed < settings.current.alarm.safeMaxSnoozes
 
     @Synchronized
@@ -244,12 +340,17 @@ class WakeFlow(
         val s = state.session.value ?: return
         if (s.phase != RingPhase.RINGING) return
         val n = now()
-        val done = s.copy(dismissedAtMs = s.dismissedAtMs ?: n)
+        val done = s.copy(dismissedAtMs = s.dismissedAtMs ?: n, awakeProvedAtMs = s.awakeProvedAtMs ?: n)
         val cfg = settings.current.alarm
-        if (!s.isTest && s.wakeChecksPassed < cfg.safeWakeChecks) {
-            val at = n + WakeCheckRules.gapMinutes(s.wakeChecksPassed, cfg.safeWakeCheckInterval) * 60_000L
-            state.setSession(done.copy(phase = RingPhase.WAKE_CHECK_PENDING, nextAtMs = at, phaseStartedAtMs = n, missionIndex = 0, checkShownAtMs = null))
-            scheduler.armAlarmClock(AlarmKind.WAKE_CHECK, at, s.epochDay)
+        // A morning whose MAIN time has not fired yet always ends with the final check at that time, even with checks switched off.
+        val count = if (!s.mainFired) cfg.softWakeChecks else cfg.safeWakeChecks
+        if (!s.isTest && count > 0) {
+            // The sequence restarts after every quiz.
+            val plan = CheckSchedule.plan(n, if (s.mainFired) 0L else s.scheduledAtMs, count, cfg.safeWakeCheckInterval, cfg.safeCheckSpacing)
+            state.setSession(
+                done.copy(phase = RingPhase.WAKE_CHECK_PENDING, checkTimes = plan, wakeChecksPassed = 0, nextAtMs = plan.first(), phaseStartedAtMs = n, missionIndex = 0, checkShownAtMs = null),
+            )
+            scheduler.armAlarmClock(AlarmKind.WAKE_CHECK, plan.first(), s.epochDay)
             scheduler.cancel(AlarmKind.RESCUE)
             RingController.sync(context)
         } else {
@@ -261,30 +362,38 @@ class WakeFlow(
     @Synchronized
     fun markCheckShown() {
         val s = state.session.value ?: return
-        if (s.phase != RingPhase.WAKE_CHECK_ACTIVE || s.checkShownAtMs != null) return
+        if ((s.phase != RingPhase.WAKE_CHECK_ACTIVE && s.phase != RingPhase.PRE_RINGING) || s.checkShownAtMs != null) return
         state.setSession(s.copy(checkShownAtMs = now()))
     }
 
-    /** Called only by the in-app challenge once its sums are solved. Returns false if it was too fast or too late. */
+    /**
+     * Called only by the in-app challenge once its proof ([proof]) is complete. Returns false if it was too fast, too late or
+     * not showing. Nothing outside the app can pass a check.
+     */
     @Synchronized
-    fun passWakeCheck(): Boolean {
+    fun passWakeCheck(proof: ProofType): Boolean {
         val s = state.session.value ?: return false
         if (s.phase != RingPhase.WAKE_CHECK_ACTIVE) return false
         val n = now()
-        if (!WakeCheckRules.canPass(s.checkShownAtMs, n)) {
-            state.log("wake_check", "Wake-Up Check answer rejected: under ${WakeCheckRules.MIN_SOLVE_MS / 1000} s on screen")
+        val minMs = ProofRules.minMs(proof)
+        if (!WakeCheckRules.canPass(s.checkShownAtMs, n, minMs)) {
+            state.log("wake_check", "Wake-Up Check answer rejected: under ${minMs / 1000} s on screen")
             return false
         }
         val passed = s.wakeChecksPassed + 1
         val cfg = settings.current.alarm
-        if (passed < cfg.safeWakeChecks) {
-            val at = n + WakeCheckRules.gapMinutes(passed, cfg.safeWakeCheckInterval) * 60_000L
+        val total = if (s.checkTimes.isNotEmpty()) s.checkTimes.size else cfg.safeWakeChecks
+        if (passed < total) {
+            val at = if (s.checkTimes.isNotEmpty()) CheckSchedule.nextAt(s.checkTimes, passed, n)
+            else n + WakeCheckRules.gapMinutes(passed, cfg.safeWakeCheckInterval, cfg.safeCheckSpacing) * 60_000L
             state.setSession(s.copy(phase = RingPhase.WAKE_CHECK_PENDING, wakeChecksPassed = passed, nextAtMs = at, phaseStartedAtMs = n, checkShownAtMs = null))
             scheduler.armAlarmClock(AlarmKind.WAKE_CHECK, at, s.epochDay)
             scheduler.cancel(AlarmKind.RESCUE)
+            state.log("wake_check", "Check $passed of $total passed ($proof)")
             RingController.sync(context)
         } else {
-            finalize(s.copy(wakeChecksPassed = passed))
+            state.log("wake_check", "Final check passed ($proof)")
+            finalize(s.copy(wakeChecksPassed = passed, mainFired = true))
         }
         return true
     }
@@ -293,7 +402,7 @@ class WakeFlow(
     fun wakeCheckExpired(): Boolean {
         val s = state.session.value ?: return false
         return s.phase == RingPhase.WAKE_CHECK_ACTIVE &&
-            now() >= WakeCheckRules.deadlineMs(s, settings.current.alarm.wakeCheckResponseSeconds)
+            now() >= WakeCheckRules.deadlineMs(s, settings.current.alarm.checkWindowSeconds)
     }
 
     /** No solved check in time: the full alarm and mission come back, and the morning counts as a fail. */
@@ -345,6 +454,8 @@ class WakeFlow(
         scheduler.cancel(AlarmKind.WAKE_CHECK)
         scheduler.cancel(AlarmKind.RESCUE)
         state.setSession(null)
+        state.shutdownMidMorningAtMs = 0L
+        state.pendingMissed = null
         if (s.isTest) {
             if (killed) {
                 // The ring died and could not be resumed: that is a failed test, never a pass.
@@ -365,7 +476,7 @@ class WakeFlow(
             kind = s.kind,
             scheduledAtMs = s.scheduledAtMs,
             firstRingAtMs = s.firstRingAtMs,
-            dismissedAtMs = s.dismissedAtMs,
+            dismissedAtMs = s.awakeProvedAtMs ?: s.dismissedAtMs,
             snoozes = s.snoozesUsed,
             wakeChecksPassed = s.wakeChecksPassed,
             wakeCheckMissed = s.wakeCheckMissed,
@@ -388,78 +499,107 @@ class WakeFlow(
 
     /**
      * Repairs anything a kill, reboot or clock change broke, then re-arms. Safe before first unlock.
-     * - a ringing session whose service died -> rings again if still inside the ring window, else a fail
-     *   (either way the morning counts as killed);
-     * - a snooze or Wake-Up Check whose alarm vanished -> re-armed, or failed if long overdue;
-     * - a main alarm that never rang -> rings now if under 15 min late, otherwise a missed fail.
+     * - an unfinished morning (ringing, check active, snoozed or a check pending) whose service is gone: after a REBOOT it rings at once
+     *   at full volume with the quiz; otherwise it resumes. Either way the morning counts as killed (a fail), and is only given up on
+     *   after [RecoveryPolicy.BOOT_WINDOW_MS] (4 h), never because the phone was off for a long time;
+     * - a snooze or check whose alarm vanished: re-armed, or escalated if long overdue;
+     * - a MAIN alarm that never rang: rings now if it is less than 4 h late (recorded as a fail), otherwise a missed fail;
+     * - a stale soft-wake session is cleared.
      */
     @Synchronized
     fun reconcile(source: String) {
         val n = now()
+        val boot = source in BOOT_SOURCES
+        val flagged = state.shutdownMidMorningAtMs
+        if (flagged > 0) state.log("heal", "Phone was shut down mid-morning (at ${Instant.ofEpochMilli(flagged).atZone(ZoneId.systemDefault()).toLocalTime().withNano(0)}), checking the morning ($source)")
         val s = state.session.value
-        if (s != null) {
+        if (s != null && !s.isTest) {
             when (s.phase) {
-                RingPhase.RINGING, RingPhase.WAKE_CHECK_ACTIVE -> when (
-                    RecoveryPolicy.forActiveRing(
-                        nowMs = n,
-                        heartbeatAtMs = s.heartbeatAtMs,
-                        phaseStartedAtMs = s.phaseStartedAtMs,
-                        serviceRunning = RingController.isServiceRunning,
-                        autoStopMinutes = settings.current.alarm.autoStopMinutes,
-                    )
-                ) {
-                    RecoveryPolicy.Action.NONE -> Unit
-                    RecoveryPolicy.Action.RESUME -> {
-                        state.log("heal", "Ringing was killed, alarm resumed ($source)")
-                        if (s.phase == RingPhase.RINGING) {
-                            state.setSession(s.copy(killed = true, heartbeatAtMs = n))
-                            scheduler.armRescue(s.epochDay)
-                            RingController.sync(context)
-                        } else {
-                            // Killed during a Wake-Up Check: nobody tapped it, so it counts as missed.
-                            enterRinging(s.copy(killed = true), missedCheck = true)
-                        }
+                RingPhase.PRE_RINGING -> if (boot || n - s.phaseStartedAtMs > PRE_STALE_MS) preAlarmEnded("stale after $source")
+                RingPhase.RINGING, RingPhase.WAKE_CHECK_ACTIVE -> {
+                    val action = if (boot && !RingController.isServiceRunning) {
+                        RecoveryPolicy.forUnfinished(n, maxOf(s.heartbeatAtMs, s.phaseStartedAtMs))
+                    } else {
+                        RecoveryPolicy.forActiveRing(
+                            nowMs = n, heartbeatAtMs = s.heartbeatAtMs, phaseStartedAtMs = s.phaseStartedAtMs,
+                            serviceRunning = RingController.isServiceRunning, autoStopMinutes = settings.current.alarm.autoStopMinutes,
+                        )
                     }
-                    RecoveryPolicy.Action.FAIL ->
-                        finalize(s, killed = true, reason = "Ringing stopped unexpectedly (app was killed)")
+                    when (action) {
+                        RecoveryPolicy.Action.NONE -> Unit
+                        RecoveryPolicy.Action.RESUME -> {
+                            state.log("heal", "Ringing was ${if (boot) "interrupted by a restart" else "killed"}, alarm resumed at full volume ($source)")
+                            if (s.phase == RingPhase.RINGING) {
+                                state.setSession(s.copy(killed = true, heartbeatAtMs = n, phaseStartedAtMs = n, ringSeq = s.ringSeq + 1, missionIndex = 0))
+                                scheduler.armRescue(s.epochDay)
+                                RingController.sync(context)
+                            } else {
+                                // Killed during a Wake-Up Check: nobody answered it, so it counts as missed.
+                                enterRinging(s.copy(killed = true), missedCheck = true)
+                            }
+                        }
+                        RecoveryPolicy.Action.FAIL ->
+                            finalize(s, killed = true, reason = "Ringing stopped unexpectedly (app was killed)")
+                    }
                 }
                 RingPhase.SNOOZED, RingPhase.WAKE_CHECK_PENDING -> {
                     val kind = if (s.phase == RingPhase.SNOOZED) AlarmKind.SNOOZE else AlarmKind.WAKE_CHECK
                     val at = s.nextAtMs ?: n
-                    if (n - at > OVERDUE_MS) {
-                        finalize(s, killed = true, reason = "$kind alarm never fired")
-                    } else if (!scheduler.isArmed(kind)) {
-                        scheduler.armAlarmClock(kind, maxOf(at, n + 5_000L), s.epochDay)
-                        state.log("heal", "Re-armed $kind")
+                    val last = maxOf(s.heartbeatAtMs, s.phaseStartedAtMs, at)
+                    when {
+                        n - last > RecoveryPolicy.BOOT_WINDOW_MS ->
+                            finalize(s, killed = true, reason = "$kind alarm never fired")
+                        // After a restart, or when the due alarm is long overdue: the full alarm and quiz, now.
+                        boot || n - at > OVERDUE_MS -> {
+                            state.log("heal", "$kind was due ${(n - at) / 60_000} min ago (restart or lost alarm): full alarm now ($source)")
+                            enterRinging(s.copy(killed = true), missedCheck = s.phase == RingPhase.WAKE_CHECK_PENDING)
+                        }
+                        !scheduler.isArmed(kind) -> {
+                            scheduler.armAlarmClock(kind, maxOf(at, n + 5_000L), s.epochDay)
+                            state.log("heal", "Re-armed $kind")
+                        }
                     }
                 }
             }
         }
 
-        val armed = state.armed.value
-        if (armed != null && state.session.value == null &&
-            state.ledger.value.none { it.epochDay == armed.epochDay } &&
-            n > armed.triggerAtMs + MISSED_GRACE_MS
-        ) {
-            val late = n - armed.triggerAtMs
-            if (late <= LATE_RING_WINDOW_MS && settings.current.plan.enabled) {
-                state.log("heal", "Alarm was missed by ${late / 1000}s, ringing now")
-                scheduler.armAlarmClock(AlarmKind.MAIN, n + 3_000L, armed.epochDay)
-                return
+        // The MAIN alarm that passed without a morning: ring (within 4 h) or record the miss.
+        val candidate = state.pendingMissed ?: state.armed.value
+        if (candidate != null && state.session.value == null && state.ledger.value.none { it.epochDay == candidate.epochDay }) {
+            when (RecoveryPolicy.forMissedMain(n, candidate.triggerAtMs)) {
+                RecoveryPolicy.Missed.NONE -> Unit
+                RecoveryPolicy.Missed.RING -> if (settings.current.plan.enabled) {
+                    state.log("heal", "Alarm was missed by ${(n - candidate.triggerAtMs) / 1000}s, ringing now ($source)")
+                    state.pendingMissed = candidate
+                    if (boot) {
+                        startMain(candidate.epochDay)
+                    } else {
+                        // Through an exact alarm, so the ring may start from the background.
+                        scheduler.armAlarmClock(AlarmKind.MAIN, n + 3_000L, candidate.epochDay)
+                    }
+                    state.shutdownMidMorningAtMs = 0L
+                    if (!boot) return
+                    scheduler.scheduleNext(source)
+                    return
+                }
+                RecoveryPolicy.Missed.RECORD_FAIL -> {
+                    val cfg = settings.current
+                    val date = LocalDate.ofEpochDay(candidate.epochDay)
+                    state.pendingMissed = null
+                    recordOutcome(
+                        WakeRecord(
+                            epochDay = candidate.epochDay,
+                            outcome = WakeOutcome.FAIL,
+                            kind = RisePlanner.dayKind(date, cfg.plan, cfg.overrides),
+                            scheduledAtMs = candidate.triggerAtMs,
+                            reason = "Missed: the alarm never rang (phone off or app stopped)",
+                        ),
+                        easy = false,
+                    )
+                }
             }
-            val cfg = settings.current
-            val date = LocalDate.ofEpochDay(armed.epochDay)
-            recordOutcome(
-                WakeRecord(
-                    epochDay = armed.epochDay,
-                    outcome = WakeOutcome.FAIL,
-                    kind = RisePlanner.dayKind(date, cfg.plan, cfg.overrides),
-                    scheduledAtMs = armed.triggerAtMs,
-                    reason = "Missed: the alarm never rang (phone off or app stopped)",
-                ),
-                easy = false,
-            )
         }
+        if (boot) state.shutdownMidMorningAtMs = 0L
         scheduler.scheduleNext(source)
     }
 
@@ -476,9 +616,11 @@ class WakeFlow(
     }
 
     private companion object {
+        val BOOT_SOURCES = setOf("BOOT_COMPLETED", "LOCKED_BOOT_COMPLETED", "QUICKBOOT_POWERON")
         const val OVERDUE_MS = 35 * 60_000L
         const val STALE_SESSION_MS = 3 * 60 * 60_000L
-        const val MISSED_GRACE_MS = 2 * 60_000L
-        const val LATE_RING_WINDOW_MS = 15 * 60_000L
+        const val MISSED_GRACE_MS = RecoveryPolicy.MISSED_GRACE_MS
+        const val LATE_FAIL_MS = 5 * 60_000L
+        const val PRE_STALE_MS = 10 * 60_000L
     }
 }

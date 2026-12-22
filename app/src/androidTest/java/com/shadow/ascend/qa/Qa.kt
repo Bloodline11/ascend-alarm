@@ -222,6 +222,15 @@ object Qa {
         term.split("*").map { it.trim().toInt() }.fold(1) { a, b -> a * b }
     }
 
+    /**
+     * The emulator cannot walk or scan, so the in-process test completes a check the way the proof screen does: after the
+     * human-minimum time has passed on the check screen. A check that was not shown long enough is still refused.
+     */
+    fun passCheckAfterProof(type: com.shadow.ascend.domain.ProofType = com.shadow.ascend.domain.ProofType.TYPING) {
+        c.state.updateSession { it.copy(checkShownAtMs = System.currentTimeMillis() - 30_000L) }
+        assertTrue("check should pass", c.wakeFlow.passWakeCheck(type))
+    }
+
     fun startAndSolveMission(problems: Int = 1) {
         find(By.pkg(pkg).text("Start")).click()
         repeat(problems) { solveOneMathProblem() }

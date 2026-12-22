@@ -1,6 +1,7 @@
 package com.shadow.ascend.ui.ring
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,7 +16,11 @@ import com.shadow.ascend.domain.PacingEngine
 import com.shadow.ascend.domain.RisePlanner
 import com.shadow.ascend.domain.Stats
 import com.shadow.ascend.domain.VolumeRamp
+import com.shadow.ascend.domain.ProofCaps
+import com.shadow.ascend.domain.ProofPolicy
+import com.shadow.ascend.domain.ProofType
 import com.shadow.ascend.domain.WakeCheckRules
+import com.shadow.ascend.domain.mission.MissionType
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.domain.mission.MissionChainState
 import com.shadow.ascend.ui.alarm.MissionText
@@ -82,16 +87,75 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
         chain = MissionChainState.of(missions, s.missionIndex)
         snoozing = false
         started = s.missionIndex > 0
-        notice = if (s.wakeCheckMissed) "You went back to sleep. One more go." else null
+        notice = if (s.wakeCheckMissed) "Missed a check. Full alarm. One more go." else null
         missionStartedAt = System.currentTimeMillis()
         finishedDay = null
         morning = null
     }
 
+    /** Start pressed: the quiz begins and the quiet task volume can be earned (see TaskVolumeGovernor). */
     fun start() {
         started = true
         missionStartedAt = System.currentTimeMillis()
+        RingController.taskStart(missionLimitMs())
         interaction()
+    }
+
+    /** Start pressed again after the alarm went back to full. The quiet is earned only by the next real progress. */
+    fun restartQuiet() {
+        RingController.taskStart(missionLimitMs())
+    }
+
+    private fun missionLimitMs(): Long {
+        val type = chain?.current?.type
+        val heavy = type == MissionType.QR || type == MissionType.STEPS || type == MissionType.SHAKE
+        return c.settings.current.alarm.taskLimitMs(heavy)
+    }
+
+    // ---------------------------------------------------------------- awake proof (soft wake and every Wake-Up Check)
+
+    /** Bumped when a proof type turns out to be unavailable, so the screen picks the next one. */
+    var proofRevision by mutableIntStateOf(0)
+        private set
+    private val unavailable = mutableSetOf<ProofType>()
+
+    fun proofCaps(): ProofCaps {
+        val cap = c.reliability.capabilities()
+        return ProofCaps(
+            camera = cap.camera && ProofType.SCAN !in unavailable,
+            codeRegistered = !registeredCode.isNullOrBlank(),
+            steps = (cap.stepDetector || cap.accelerometer) && ProofType.STEPS !in unavailable,
+        )
+    }
+
+    fun proofFor(index: Int): ProofType =
+        RingController.proofOverrideForTest ?: ProofPolicy.choose(c.settings.current.alarm.proofMode, proofCaps(), index)
+
+    fun proofUnavailable(type: ProofType, reason: String) {
+        unavailable += type
+        proofRevision++
+        c.state.log("proof", "$type not available ($reason), using the next proof type")
+    }
+
+    fun taskStart(type: ProofType) {
+        RingController.taskStart(c.settings.current.alarm.taskLimitMs(heavy = type != ProofType.TYPING))
+    }
+
+    fun checksTotal(): Int = c.settings.current.alarm.softWakeChecks
+
+    fun passPre(type: ProofType): Boolean = c.wakeFlow.passPreAlarm(type)
+
+    /** The final check ends the morning: the Morning screen is built from the state just before it is recorded. */
+    fun passCheck(type: ProofType): Boolean {
+        val s = session.value ?: return false
+        val snap = if (s.isFinalCheck && !s.isTest) snapshot(s) else null
+        val ok = c.wakeFlow.passWakeCheck(type)
+        if (ok && snap != null) {
+            finishedDay = s.epochDay
+            finishedWasTest = false
+            morning = snap
+        }
+        return ok
     }
 
     /** "Rise. Step 3 of 10." */
@@ -121,9 +185,9 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Counts from when the screen showed. Before it is marked, a full window from now. */
     fun wakeCheckDeadline(s: RingSession, now: Long): Long =
-        WakeCheckRules.deadlineMs(if (s.checkShownAtMs == null) s.copy(checkShownAtMs = now) else s, c.settings.current.alarm.wakeCheckResponseSeconds)
+        WakeCheckRules.deadlineMs(if (s.checkShownAtMs == null) s.copy(checkShownAtMs = now) else s, c.settings.current.alarm.checkWindowSeconds)
 
-    fun wakeCheckSeconds(): Int = c.settings.current.alarm.wakeCheckResponseSeconds.coerceIn(30, 180)
+    fun wakeCheckSeconds(): Int = c.settings.current.alarm.checkWindowSeconds
 
     fun onMissionDone(index: Int) {
         val current = chain ?: return
@@ -136,10 +200,13 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
             val s = session.value
             finishedDay = s?.epochDay
             finishedWasTest = s?.isTest == true
-            if (s != null) morning = snapshot(s)
+            val snap = if (s != null) snapshot(s) else null
             c.wakeFlow.completeMission()
+            // With Wake-Up Checks still to come the morning is not a success yet: the Morning screen waits for the final check.
+            if (snap != null && (s?.isTest == true || session.value == null)) morning = snap
         } else {
             c.wakeFlow.setMissionIndex(next.index)
+            RingController.taskNewTask(missionLimitMs())
         }
     }
 
@@ -201,9 +268,6 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun checkShown() = c.wakeFlow.markCheckShown()
-
-    /** False means the answer came in under 5 s and the challenge must start again. */
-    fun passWakeCheck(): Boolean = c.wakeFlow.passWakeCheck()
 
     fun interaction() = RingController.interaction()
 

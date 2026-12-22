@@ -11,6 +11,7 @@ import com.shadow.ascend.data.EngineStateStore
 import com.shadow.ascend.data.SettingsStore
 import com.shadow.ascend.domain.AlarmSlot
 import com.shadow.ascend.domain.BedtimePlanner
+import com.shadow.ascend.domain.RecoveryPolicy
 import com.shadow.ascend.domain.RisePlanner
 import com.shadow.ascend.ui.MainActivity
 import java.time.ZonedDateTime
@@ -48,6 +49,15 @@ class AlarmScheduler(
         val nowMs = now.toInstant().toEpochMilli()
         val triggerMs = slot.trigger.toInstant().toEpochMilli()
         val previous = state.armed.value
+        // The alarm we are about to replace passed without a morning (phone off, app stopped): remember it so reconcile() can still ring.
+        if (previous != null && state.session.value == null && previous.epochDay != slot.epochDay && s.plan.enabled &&
+            nowMs > previous.triggerAtMs + RecoveryPolicy.MISSED_GRACE_MS &&
+            nowMs - previous.triggerAtMs <= RecoveryPolicy.BOOT_WINDOW_MS &&
+            state.ledger.value.none { it.epochDay == previous.epochDay }
+        ) {
+            state.pendingMissed = previous
+            state.log("heal", "Alarm for ${java.time.LocalDate.ofEpochDay(previous.epochDay)} passed without ringing, kept for recovery")
+        }
 
         armAlarmClock(AlarmKind.MAIN, triggerMs, slot.epochDay)
         armExact(AlarmKind.MAIN_BACKUP, triggerMs + MAIN_BACKUP_AFTER_MS, slot.epochDay)

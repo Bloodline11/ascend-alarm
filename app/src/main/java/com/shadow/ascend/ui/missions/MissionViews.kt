@@ -94,6 +94,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 import kotlin.random.Random
+import com.shadow.ascend.domain.StepPlausibility
+
+/**
+ * What the ring service needs to hear from a task: real PROGRESS (a correct answer, a counted step, a scan) and WRONG answers.
+ * Touches are deliberately not here: tapping the screen half asleep must never keep the alarm quiet.
+ */
+class TaskSignals(val progress: () -> Unit = {}, val wrong: () -> Unit = {})
+
+val LocalTaskSignals = androidx.compose.runtime.compositionLocalOf { TaskSignals() }
 
 /** Items done / total within the current mission, reported up for the frame's dots. */
 fun interface ItemProgress {
@@ -143,6 +152,7 @@ fun MathMissionView(spec: MissionSpec, onComplete: () -> Unit, onInteraction: ()
     var input by remember { mutableStateOf("") }
     var errorFlash by remember { mutableStateOf(false) }
     val haptics = LocalHaptics.current
+    val signals = LocalTaskSignals.current
     val scope = rememberCoroutineScope()
     val shake = remember { Animatable(0f) }
     LaunchedEffect(state.solved, state.target) { progress.report(state.solved, state.target) }
@@ -159,8 +169,10 @@ fun MathMissionView(spec: MissionSpec, onComplete: () -> Unit, onInteraction: ()
         onInteraction()
         if (next.solved > state.solved) {
             haptics.confirm()
+            signals.progress()
         } else {
             haptics.reject()
+            signals.wrong()
             errorFlash = true
             scope.launch {
                 shake.snapTo(0f)
@@ -314,10 +326,18 @@ fun TypingMissionView(spec: MissionSpec, onComplete: () -> Unit, onInteraction: 
     val phrase = remember { TypingMission.pickPhrase(spec, Random(System.nanoTime())) }
     var input by remember { mutableStateOf("") }
     var done by remember { mutableStateOf(false) }
+    var credited by remember { mutableIntStateOf(0) }
     val haptics = LocalHaptics.current
+    val signals = LocalTaskSignals.current
     TypingLayout(phrase, input, onInput = { v ->
         input = v
         onInteraction()
+        // Progress is correct characters, not key presses: four more right ones in a row count.
+        val prefix = TypingMission.correctPrefix(phrase, v)
+        if (prefix >= credited + 4) {
+            credited = prefix
+            signals.progress()
+        }
         if (!done && TypingMission.matches(phrase, v)) {
             done = true
             haptics.solved()
@@ -396,6 +416,7 @@ fun QrMissionView(registeredCode: String?, codeLabel: String?, onComplete: () ->
     var frame by remember { mutableStateOf(FrameState.IDLE) }
     var done by remember { mutableStateOf(false) }
     val name = codeLabel ?: "your code"
+    val signals = LocalTaskSignals.current
     LaunchedEffect(frame) {
         when (frame) {
             FrameState.WRONG -> {
@@ -419,9 +440,11 @@ fun QrMissionView(registeredCode: String?, codeLabel: String?, onComplete: () ->
                 if (CodeMatcher.matches(registeredCode, code)) {
                     done = true
                     haptics.solved()
+                    signals.progress()
                     frame = FrameState.MATCH
                 } else if (frame != FrameState.WRONG) {
                     haptics.reject()
+                    signals.wrong()
                     frame = FrameState.WRONG
                 }
             }
@@ -536,6 +559,8 @@ fun MotionMissionView(
     val startedAt = remember { System.currentTimeMillis() }
     val latestInteraction by rememberUpdatedState(onInteraction)
     val latestFailed by rememberUpdatedState(onFailed)
+    val signals = LocalTaskSignals.current
+    val plausibility = remember { StepPlausibility(target = Int.MAX_VALUE) }
 
     DisposableEffect(steps) {
         val sm = context.getSystemService(SensorManager::class.java)
@@ -563,6 +588,8 @@ fun MotionMissionView(
                     lastCountAt = t
                     haptics.tick()
                     latestInteraction()
+                    // Only steps that look like walking (1 to 3 a second) quieten the alarm; shaking the phone does not.
+                    if (if (steps) plausibility.onStep(t) else true) signals.progress()
                 }
             }
 

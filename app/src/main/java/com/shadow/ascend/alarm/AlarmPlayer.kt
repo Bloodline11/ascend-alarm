@@ -44,8 +44,14 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
     private var duckFactor = 1f
     private var pausedForCall = false
     private var enhancer: LoudnessEnhancer? = null
+    private var keepMax = false
+    private var volumeObserver: android.database.ContentObserver? = null
+    private var lastForceLogAt = 0L
 
     val isPlaying: Boolean get() = player != null || tone != null
+
+    /** True when sound is really coming out (a paused-for-call player counts as fine), not just an object that exists. */
+    val isAudible: Boolean get() = tone != null || pausedForCall || runCatching { player?.isPlaying == true }.getOrDefault(false)
 
     /** True when the loudness boost effect is attached and enabled. */
     val boostActive: Boolean get() = enhancer?.enabled == true
@@ -63,6 +69,8 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
         // A new ring or check always starts at its own volume, never inheriting a lowered or silent solve level.
         duckFactor = 1f
         adjustStream(boostStream)
+        keepMax = boostStream
+        if (boostStream) watchVolumeKeys()
         logRoute()
         requestFocus()
         from = startVolume
@@ -115,12 +123,43 @@ class AlarmPlayer(private val context: Context, private val log: (String, String
         pausedForCall = false
         focusRequest?.let { audio.abandonAudioFocusRequest(it) }
         focusRequest = null
+        keepMax = false
+        volumeObserver?.let { runCatching { context.contentResolver.unregisterContentObserver(it) } }
+        volumeObserver = null
         savedStreamVolume?.let { v -> runCatching { audio.setStreamVolume(AudioManager.STREAM_ALARM, v, 0) } }
         savedStreamVolume = null
     }
 
+    /** Re-forces the alarm stream to maximum if the volume keys (or anything else) lowered it while ringing. */
+    private fun watchVolumeKeys() {
+        volumeObserver?.let { runCatching { context.contentResolver.unregisterContentObserver(it) } }
+        val observer = object : android.database.ContentObserver(handler) {
+            override fun onChange(selfChange: Boolean) = forceMax()
+        }
+        volumeObserver = observer
+        runCatching { context.contentResolver.registerContentObserver(android.provider.Settings.System.CONTENT_URI, true, observer) }
+    }
+
+    fun forceMax() {
+        if (!keepMax) return
+        runCatching {
+            val max = audio.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            val current = audio.getStreamVolume(AudioManager.STREAM_ALARM)
+            if (current < max) {
+                if (savedStreamVolume == null) savedStreamVolume = current
+                audio.setStreamVolume(AudioManager.STREAM_ALARM, max, 0)
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastForceLogAt > 5_000L) {
+                    lastForceLogAt = now
+                    log("player", "Alarm volume was lowered to $current/$max, forced back to maximum")
+                }
+            }
+        }
+    }
+
     private val tick = object : Runnable {
         override fun run() {
+            forceMax()
             applyVolume()
             if (pausedForCall && !inCall()) {
                 pausedForCall = false

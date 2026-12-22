@@ -28,10 +28,13 @@ object BackupClockAlarm {
         set(activity, c, armed.epochDay, armed.triggerAtMs)
     }
 
-    /** The alarm is ringing now: set this morning's backup, which the armed (next) alarm no longer describes. */
+    /**
+     * Any stage of an active morning (soft wake, ringing, a check on screen): make sure this morning's backup exists. It is anchored
+     * to the MAIN time, so it is the same alarm at every stage and is only ever set once (see the key).
+     */
     fun syncForRing(activity: Activity, c: AppContainer) {
         val s = c.state.session.value ?: return
-        if (s.isTest || s.phase != RingPhase.RINGING) return
+        if (s.isTest || s.phase == RingPhase.SNOOZED || s.phase == RingPhase.WAKE_CHECK_PENDING) return
         set(activity, c, s.epochDay, s.scheduledAtMs)
     }
 

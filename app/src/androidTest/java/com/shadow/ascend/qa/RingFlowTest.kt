@@ -102,8 +102,12 @@ class RingFlowTest {
         Qa.waitUntil(10_000, "second Wake-Up Check pending") { Qa.phase() == RingPhase.WAKE_CHECK_PENDING }
         Qa.fire(AlarmKind.WAKE_CHECK)
         Qa.waitUntil(15_000, "Wake-Up Check screen shown") { device.hasObject(By.pkg(pkg).text("Still up?")) }
-        Thread.sleep(5_500) // a check cannot be passed in under 5 s
-        repeat(2) { Qa.solveOneMathProblem() }
+        // The check starts loud; Start begins the proof. Maths alone no longer passes a check, and a check cannot be
+        // passed quicker than a human could do the proof.
+        Qa.find(By.pkg(pkg).text("Start")).click()
+        c.state.updateSession { it.copy(checkShownAtMs = System.currentTimeMillis() - 1_000L) }
+        assertFalse("too quick to be human", c.wakeFlow.passWakeCheck(com.shadow.ascend.domain.ProofType.TYPING))
+        Qa.passCheckAfterProof()
         Qa.waitUntil(10_000, "morning finished") { c.state.session.value == null }
         val record = c.state.ledger.value.single()
         assertEquals(WakeOutcome.FAIL, record.outcome)

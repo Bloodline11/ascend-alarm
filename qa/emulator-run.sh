@@ -147,6 +147,37 @@ e2e() {
 }
 if ! e2e; then FAILED=1; fi
 
+# ---------------------------------------------------------------- reboot mid-morning
+# The phone is switched off (or restarted) while the alarm is ringing. After boot, BEFORE the first unlock (the PIN is still set),
+# the ring service must be back in the foreground, playing on the alarm stream. One retry is allowed and logged.
+boot_done() { [ "$(sh_ getprop sys.boot_completed)" = "1" ]; }
+reboot_once() {
+  run_instr e2e-reboot-seed -e class com.shadow.ascend.e2e.E2eRebootSeed || { say "INFO  reboot seed failed"; return 1; }
+  wait_for 25 ring_fg && say "INFO  ring service up before reboot" || say "INFO  ring service not up before reboot (session is persisted anyway)"
+  sh_ screencap -p /data/local/tmp/qa/api${API}_30_before_reboot.png
+  say "INFO  adb reboot while ringing"
+  adb reboot
+  sleep 15
+  adb wait-for-device
+  wait_for 420 boot_done || { say "INFO  device did not finish booting"; return 1; }
+  say "INFO  booted; PIN still set, no unlock yet"
+  wait_for 240 ring_fg || { say "INFO  ring service did not come back after boot"; return 1; }
+  return 0
+}
+reboot_e2e() {
+  if reboot_once; then say "PASS  after adb reboot: ring service resumed before unlock"; else
+    say "RETRY reboot e2e (attempt 1 failed)"
+    if reboot_once; then say "PASS  after adb reboot: ring service resumed before unlock (on retry)"; else say "FAIL  after adb reboot: ring service resumed before unlock"; return 1; fi
+  fi
+  local ok=0
+  wait_for 40 alarm_audio && say "PASS  after reboot: alarm audio playing" || { say "FAIL  after reboot: alarm audio playing"; ok=1; }
+  wait_for 40 ring_focused && say "PASS  after reboot: ring screen over the lock screen" || say "INFO  ring screen focus not seen after reboot (service and audio are what is required)"
+  sh_ screencap -p /data/local/tmp/qa/api${API}_31_after_reboot.png
+  adb logcat -d | grep -iE "RingService|ascend" | tail -80 > "$OUT/reboot-logcat.txt" || true
+  return $ok
+}
+if ! reboot_e2e; then FAILED=1; fi
+
 sh_ dumpsys battery reset
 sh_ locksettings clear --old 1234 >/dev/null || true
 adb pull /data/local/tmp/qa/. "$OUT/screenshots/" >/dev/null 2>&1 || true

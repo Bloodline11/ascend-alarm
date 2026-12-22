@@ -15,33 +15,51 @@ class SolveVolumeTest {
     @Test
     fun factorsGoFromFullDownToSilent() {
         val f = SolveVolume.entries.map { it.factor }
-        assertEquals(listOf(1f, 0.35f, 0.12f, 0f), f)
+        assertEquals(listOf(1f, 0.35f, 0.15f, 0f), f)
         assertTrue(f.zipWithNext().all { (a, b) -> a > b })
     }
 
     @Test
-    fun defaultKeepsTheOldFixedBehaviour() {
-        assertEquals(SolveVolume.LOWER, AlarmConfig().solveVolume)
-        assertEquals(0.35f, AlarmConfig().solveVolume.factor, 0f)
+    fun defaultIsQuietAbout15Percent() {
+        assertEquals(SolveVolume.QUIET, AlarmConfig().solveVolume)
+        assertEquals(0.15f, AlarmConfig().solveVolume.factor, 0f)
+        assertEquals(false, AlarmConfig().quietWakeCheck)
+    }
+
+    @Test
+    fun storedSettingsMigrateToQuietAndNoQuietCheck() {
+        val old = AlarmConfig(solveVolume = SolveVolume.LOWER, quietWakeCheck = true, wakeChecks = 2, wakeCheckResponseSeconds = 60, configVersion = 0)
+        val m = old.migrated()
+        assertEquals(SolveVolume.QUIET, m.solveVolume)
+        assertEquals(false, m.quietWakeCheck)
+        assertEquals(3, m.wakeChecks)
+        assertEquals(150, m.wakeCheckResponseSeconds)
+        assertEquals(AlarmConfig.CONFIG_VERSION, m.configVersion)
+        // A choice made after the migration is kept.
+        val chosen = m.copy(solveVolume = SolveVolume.FULL, quietWakeCheck = true)
+        assertEquals(SolveVolume.FULL, chosen.migrated().solveVolume)
+        assertEquals(true, chosen.migrated().quietWakeCheck)
+        assertEquals(SolveVolume.QUIET, AlarmConfig(solveVolume = SolveVolume.FULL).migrated().solveVolume)
+        assertEquals(1, AlarmConfig(wakeChecks = 1, wakeChecksUserSet = true).migrated().wakeChecks)
     }
 
     @Test
     fun settingsSavedBeforeTheNewFieldsStillLoad() {
         val old = """{"rampSeconds":20,"maxSnoozes":1}"""
-        val c = json.decodeFromString(AlarmConfig.serializer(), old)
-        assertEquals(SolveVolume.LOWER, c.solveVolume)
-        assertTrue(c.quietWakeCheck)
+        val c = json.decodeFromString(AlarmConfig.serializer(), old).migrated()
+        assertEquals(SolveVolume.QUIET, c.solveVolume)
+        assertEquals(false, c.quietWakeCheck)
     }
 
     @Test
     fun anUnknownSavedLevelFallsBackToTheDefault() {
         val c = json.decodeFromString(AlarmConfig.serializer(), """{"solveVolume":"LOUDER"}""")
-        assertEquals(SolveVolume.LOWER, c.solveVolume)
+        assertEquals(SolveVolume.QUIET, c.solveVolume)
     }
 
     @Test
     fun savedLevelRoundTrips() {
-        val c = AlarmConfig(solveVolume = SolveVolume.SILENT, quietWakeCheck = false)
+        val c = AlarmConfig(solveVolume = SolveVolume.SILENT, quietWakeCheck = false, configVersion = AlarmConfig.CONFIG_VERSION)
         val back = json.decodeFromString(AlarmConfig.serializer(), json.encodeToString(AlarmConfig.serializer(), c))
         assertEquals(SolveVolume.SILENT, back.solveVolume)
         assertEquals(false, back.quietWakeCheck)

@@ -29,6 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -56,7 +57,14 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.shadow.ascend.alarm.RingController
 import com.shadow.ascend.data.RingPhase
+import com.shadow.ascend.domain.ProofRules
+import com.shadow.ascend.domain.ProofType
+import com.shadow.ascend.domain.TaskVolumeGovernor
+import com.shadow.ascend.ui.missions.LocalTaskSignals
+import com.shadow.ascend.ui.missions.ProofView
+import com.shadow.ascend.ui.missions.TaskSignals
 import com.shadow.ascend.data.RingSession
 import com.shadow.ascend.domain.Feel
 import com.shadow.ascend.domain.WakeOutcome
@@ -117,20 +125,145 @@ fun RingRoute(vm: RingViewModel, onClose: () -> Unit, onMorningDone: () -> Unit)
             showCheck = false
         }
     }
-    when {
-        // A live Wake-Up Check always wins, even over the Morning screen left open from earlier.
-        s != null && s.phase == RingPhase.WAKE_CHECK_ACTIVE -> WakeCheckScreen(
-            secondsLeft = ((vm.wakeCheckDeadline(s, now) - now) / 1000).toInt().coerceAtLeast(0),
-            totalSeconds = vm.wakeCheckSeconds(),
-            onUp = vm::passWakeCheck,
-            onInteraction = vm::interaction,
-        ).also { LaunchedEffect(s.id, s.wakeChecksPassed, s.ringSeq) { vm.checkShown() } }
-        morning != null && showCheck -> SolvedScreen()
-        morning != null -> MorningRoute(vm, morning, onMorningDone)
-        s == null -> LaunchedEffect(Unit) { onClose() }
-        s.phase == RingPhase.SNOOZED -> LaunchedEffect(s.phase) { onClose() }
-        s.phase == RingPhase.WAKE_CHECK_PENDING -> PendingScreen(s, onClose)
-        else -> RingingRoute(vm, s, now)
+    CompositionLocalProvider(
+        LocalTaskSignals provides TaskSignals(progress = RingController::taskProgress, wrong = RingController::taskWrong),
+    ) {
+        when {
+            // A live Wake-Up Check or the soft wake always wins, even over the Morning screen left open from earlier.
+            s != null && s.phase == RingPhase.WAKE_CHECK_ACTIVE -> ProofRoute(vm, s, now, pre = false)
+            s != null && s.phase == RingPhase.PRE_RINGING -> ProofRoute(vm, s, now, pre = true)
+            morning != null && showCheck -> SolvedScreen()
+            morning != null -> MorningRoute(vm, morning, onMorningDone)
+            s == null -> LaunchedEffect(Unit) { onClose() }
+            s.phase == RingPhase.SNOOZED -> LaunchedEffect(s.phase) { onClose() }
+            s.phase == RingPhase.WAKE_CHECK_PENDING -> PendingScreen(s, onClose)
+            else -> RingingRoute(vm, s, now)
+        }
+    }
+}
+
+/** The soft wake ("I'm up") and every Wake-Up Check: loud until Start, then the awake proof. */
+@Composable
+private fun ProofRoute(vm: RingViewModel, s: RingSession, now: Long, pre: Boolean) {
+    val index = if (pre) 0 else s.wakeChecksPassed
+    val type = remember(s.id, s.ringSeq, s.wakeChecksPassed, s.phase, vm.proofRevision) { vm.proofFor(index) }
+    var started by remember(s.id, s.ringSeq, s.wakeChecksPassed, s.phase) { mutableStateOf(false) }
+    var attempt by remember(s.id, s.ringSeq, s.wakeChecksPassed, s.phase) { mutableIntStateOf(0) }
+    var startedAt by remember(s.id, s.ringSeq, s.wakeChecksPassed, s.phase) { mutableLongStateOf(0L) }
+    var notice by remember(s.id, s.ringSeq, s.wakeChecksPassed, s.phase) { mutableStateOf<String?>(null) }
+    LaunchedEffect(s.id, s.wakeChecksPassed, s.ringSeq, s.phase) { vm.checkShown() }
+    val total = if (s.checkTimes.isNotEmpty()) s.checkTimes.size else vm.checksTotal()
+    val state = RingController.taskState
+    val volumeNote = when {
+        !started -> null
+        state == TaskVolumeGovernor.State.QUIET -> null
+        state == TaskVolumeGovernor.State.STARTED_LOUD -> "Quiet after your next step or answer."
+        else -> "Alarm at full volume. Press Start to quiet it."
+    }
+    ProofScreen(
+        title = if (pre) "Soft wake" else "Still up?",
+        subtitle = ProofText.line(type, pre),
+        step = if (pre) null else if (s.isFinalCheck) "Final check" else "Check ${s.wakeChecksPassed + 1} of $total",
+        secondsLeft = if (pre) null else ((vm.wakeCheckDeadline(s, now) - now) / 1000).toInt().coerceAtLeast(0),
+        totalSeconds = vm.wakeCheckSeconds(),
+        started = started,
+        startLabel = if (pre) "I'm up" else "Start",
+        volumeNote = volumeNote,
+        onQuiet = if (volumeNote != null && state != TaskVolumeGovernor.State.STARTED_LOUD) ({ vm.taskStart(type) }) else null,
+        notice = notice,
+        onStart = {
+            started = true
+            startedAt = System.currentTimeMillis()
+            vm.taskStart(type)
+            vm.interaction()
+        },
+    ) {
+        key(attempt, type) {
+            ProofView(
+                type = type,
+                registeredCode = vm.registeredCode,
+                codeLabel = vm.codeLabel,
+                onUnavailable = { reason -> vm.proofUnavailable(type, reason) },
+                onInteraction = vm::interaction,
+                onComplete = {
+                    if (System.currentTimeMillis() - startedAt < ProofRules.minMs(type)) {
+                        notice = "Too quick. Do it properly."
+                        attempt++
+                    } else {
+                        val ok = if (pre) vm.passPre(type) else vm.passCheck(type)
+                        if (!ok) {
+                            notice = "That did not count. Try again."
+                            attempt++
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+object ProofText {
+    fun line(type: ProofType, pre: Boolean): String {
+        val what = when (type) {
+            ProofType.SCAN -> "Get out of bed and scan your code."
+            ProofType.STEPS -> "Get out of bed. Walk 30 steps, then type a code."
+            ProofType.TYPING -> "Type three codes. No sensor or camera is available."
+        }
+        return if (pre) "$what Skips the quiz." else what
+    }
+}
+
+/** Stateless proof screen: the title, the countdown, a big Start, then the proof content. */
+@Composable
+fun ProofScreen(
+    title: String,
+    subtitle: String,
+    step: String?,
+    secondsLeft: Int?,
+    totalSeconds: Int,
+    started: Boolean,
+    startLabel: String = "Start",
+    volumeNote: String? = null,
+    onQuiet: (() -> Unit)? = null,
+    notice: String? = null,
+    onStart: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val fraction by animateFloatAsState(if (secondsLeft == null) 1f else secondsLeft.toFloat() / totalSeconds.coerceAtLeast(1), tween(900), label = "check")
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(AscendColors.bg)
+            .sunriseGlowBottom(),
+    ) {
+        Column(
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = AscendSpace.xl).padding(bottom = AscendSpace.l),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.height(AscendSpace.l))
+            if (step != null) Text(step, style = AscendType.label, color = AscendColors.textSecondary)
+            Text(title, style = AscendType.title, color = AscendColors.textPrimary)
+            Text(subtitle, style = AscendType.body, color = AscendColors.textSecondary, textAlign = TextAlign.Center)
+            if (secondsLeft != null) {
+                Spacer(Modifier.height(AscendSpace.m))
+                ProgressRing(fraction, 96.dp, 5.dp, AscendColors.textPrimary, modifier = Modifier.semantics { stateDescription = "$secondsLeft seconds left" }) {
+                    ClampFontScale { Text("$secondsLeft", style = AscendType.timeM, color = AscendColors.textPrimary) }
+                }
+            }
+            if (!started) {
+                Spacer(Modifier.weight(1f))
+                LightButton(startLabel, onStart)
+            } else {
+                if (volumeNote != null) {
+                    Row(Modifier.fillMaxWidth().padding(top = AscendSpace.s), verticalAlignment = Alignment.CenterVertically) {
+                        Text(volumeNote, style = AscendType.label, color = AscendColors.warn, modifier = Modifier.weight(1f))
+                        if (onQuiet != null) TextAction("Start", onQuiet, color = AscendColors.textPrimary)
+                    }
+                }
+                notice?.let { Text(it, style = AscendType.label, color = AscendColors.warn, modifier = Modifier.padding(top = AscendSpace.s)) }
+                Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+            }
+        }
     }
 }
 
@@ -200,7 +333,7 @@ private fun RingingRoute(vm: RingViewModel, s: RingSession, now: Long) {
                 )
             }
             Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = AscendSpace.xl)) {
-                MissionFrame(index = c.index, total = c.missions.size, itemsDone = 0, itemsTotal = 1, idleFraction = idle) { }
+                MissionFrame(index = c.index, total = c.missions.size, itemsDone = 0, itemsTotal = 1, idleFraction = idle) { TaskBanner(vm) }
             }
         }
     }
@@ -231,6 +364,7 @@ private fun MissionChainFrame(
         },
     ) {
         vm.notice?.let { Text(it, style = AscendType.label, color = AscendColors.warn, modifier = Modifier.padding(top = AscendSpace.m)) }
+        TaskBanner(vm)
         key(s.id, s.ringSeq, index, spec) {
             MissionView(
                 spec = spec,
@@ -242,6 +376,22 @@ private fun MissionChainFrame(
                 progress = ItemProgress { d, total -> onItems(d, total) },
             )
         }
+    }
+}
+
+/** Shown while the alarm is back at full volume during the quiz: how to earn the quiet again. */
+@Composable
+private fun TaskBanner(vm: RingViewModel) {
+    val state = RingController.taskState
+    if (!vm.started || state == TaskVolumeGovernor.State.QUIET) return
+    Row(Modifier.fillMaxWidth().padding(top = AscendSpace.s), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (state == TaskVolumeGovernor.State.STARTED_LOUD) "Quiet after your next right answer." else "Alarm at full volume. Press Start to quiet it.",
+            style = AscendType.label,
+            color = AscendColors.warn,
+            modifier = Modifier.weight(1f),
+        )
+        if (state != TaskVolumeGovernor.State.STARTED_LOUD) TextAction("Start", vm::restartQuiet, color = AscendColors.textPrimary)
     }
 }
 
@@ -317,45 +467,7 @@ fun SolvedScreen() {
     }
 }
 
-/**
- * Full-screen Wake-Up Check. Two medium sums must be solved; [onUp] returns false when the answer came in
- * too fast to count, and the challenge then starts again.
- */
-@Composable
-fun WakeCheckScreen(secondsLeft: Int, totalSeconds: Int, onUp: () -> Boolean, onInteraction: () -> Unit = {}) {
-    var attempt by remember { mutableIntStateOf(0) }
-    val fraction by animateFloatAsState(secondsLeft.toFloat() / totalSeconds, tween(900), label = "check")
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(AscendColors.bg)
-            .sunriseGlowBottom(),
-    ) {
-        Column(
-            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = AscendSpace.xl).padding(bottom = AscendSpace.l),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Spacer(Modifier.height(AscendSpace.l))
-            Text("Still up?", style = AscendType.title, color = AscendColors.textPrimary)
-            Text("Solve 2 sums to prove it.", style = AscendType.body, color = AscendColors.textSecondary)
-            Spacer(Modifier.height(AscendSpace.m))
-            ProgressRing(fraction, 96.dp, 5.dp, AscendColors.textPrimary, modifier = Modifier.semantics { stateDescription = "$secondsLeft seconds left" }) {
-                ClampFontScale { Text("$secondsLeft", style = AscendType.timeM, color = AscendColors.textPrimary) }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                key(attempt) {
-                    MathMissionView(
-                        spec = MissionSpec(MissionType.MATH, MathDifficulty.MEDIUM, count = 2),
-                        onComplete = { if (!onUp()) attempt++ },
-                        onInteraction = onInteraction,
-                    )
-                }
-            }
-        }
-    }
-}
-
-private fun Modifier.sunriseGlowBottom(): Modifier = this.then(
+fun Modifier.sunriseGlowBottom(): Modifier = this.then(
     Modifier.background(
         androidx.compose.ui.graphics.Brush.verticalGradient(
             0f to androidx.compose.ui.graphics.Color.Transparent,

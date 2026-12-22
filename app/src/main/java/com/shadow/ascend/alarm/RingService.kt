@@ -3,7 +3,10 @@ package com.shadow.ascend.alarm
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
@@ -15,6 +18,7 @@ import com.shadow.ascend.AppContainer
 import com.shadow.ascend.container
 import com.shadow.ascend.data.RingPhase
 import com.shadow.ascend.data.RingSession
+import androidx.core.content.ContextCompat
 import com.shadow.ascend.domain.VibrationPattern
 import com.shadow.ascend.domain.VibrationPatterns
 import com.shadow.ascend.domain.WakeCheckRules
@@ -29,7 +33,7 @@ import com.shadow.ascend.ui.ring.RingActivity
  * not blocked from boot), mediaPlayback below that or if systemExempted is refused.
  */
 class RingService : Service() {
-    private enum class Mode { NONE, PRE, RING, CHECK }
+    private enum class Mode { NONE, PRE, RING, CHECK, WATCH }
 
     private lateinit var c: AppContainer
     private lateinit var player: AlarmPlayer
@@ -45,6 +49,8 @@ class RingService : Service() {
     private var checkIsQuiet = false
     private var checkLoudAt = 0L
     private var solveDucked = false
+    private var silentTicks = 0
+    private var shutdownReceiver: BroadcastReceiver? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -72,7 +78,7 @@ class RingService : Service() {
     val activeForegroundType: Int
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) foregroundServiceType else 0
 
-    val isPlayingAlarm: Boolean get() = mode == Mode.RING && player.isPlaying
+    val isPlayingAlarm: Boolean get() = mode == Mode.RING && player.isAudible
 
     /** Decide what to do from the persisted session, always entering the foreground first. */
     fun refresh(action: String?) {
@@ -86,13 +92,13 @@ class RingService : Service() {
     }
 
     private fun refreshInner(action: String?) {
+        if (action == ACTION_STOP_PRE) c.wakeFlow.preAlarmEnded("stopped from the notification")
         val session = c.state.session.value
         val target = when {
             session?.phase == RingPhase.RINGING -> Mode.RING
             session?.phase == RingPhase.WAKE_CHECK_ACTIVE -> Mode.CHECK
-            action == ACTION_STOP_PRE -> Mode.NONE
-            action == ACTION_PRE && session == null -> Mode.PRE
-            mode == Mode.PRE && session == null -> Mode.PRE
+            session?.phase == RingPhase.PRE_RINGING -> Mode.PRE
+            session != null && !session.isTest && (session.phase == RingPhase.SNOOZED || session.phase == RingPhase.WAKE_CHECK_PENDING) -> Mode.WATCH
             else -> Mode.NONE
         }
         c.state.log("service", "Service refresh: $target (action=${action ?: "none"})")
@@ -100,17 +106,51 @@ class RingService : Service() {
         when (target) {
             Mode.RING -> enterRing(session!!)
             Mode.CHECK -> enterCheck(session!!)
-            Mode.PRE -> enterPre()
+            Mode.PRE -> enterPre(session!!)
+            Mode.WATCH -> enterWatch(session!!)
             Mode.NONE -> shutdown()
         }
+        if (target != Mode.NONE) watchForShutdown() else unwatchShutdown()
+    }
+
+    /**
+     * While a morning is active the phone being switched off or restarted is recorded at once (synchronously), so the next boot rings
+     * immediately. An app cannot block the power menu; this is the most software can do.
+     */
+    private fun watchForShutdown() {
+        if (shutdownReceiver != null) return
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val at = System.currentTimeMillis()
+                c.state.shutdownMidMorningAtMs = at
+                c.state.log("shutdown", "Phone shut down mid-morning at ${java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault()).toLocalTime().withNano(0)} (${intent.action})")
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_SHUTDOWN)
+            addAction("android.intent.action.REBOOT")
+        }
+        runCatching { ContextCompat.registerReceiver(this, receiver, filter, ContextCompat.RECEIVER_EXPORTED) }
+            .onSuccess { shutdownReceiver = receiver }
+            .onFailure { c.state.log("error", "Could not watch for shutdown: ${it.javaClass.simpleName}") }
+    }
+
+    private fun unwatchShutdown() {
+        shutdownReceiver?.let { runCatching { unregisterReceiver(it) } }
+        shutdownReceiver = null
     }
 
     private fun notificationFor(target: Mode, session: RingSession?): Notification = when (target) {
         Mode.RING -> Notifications.ring(this, session?.wakeCheckMissed == true)
-        Mode.CHECK -> Notifications.wakeCheck(this, c.settings.current.alarm.wakeCheckResponseSeconds)
+        Mode.CHECK -> Notifications.wakeCheck(this, c.settings.current.alarm.checkWindowSeconds)
         Mode.PRE -> Notifications.preAlarm(
             this,
-            c.state.armed.value?.let { java.time.Instant.ofEpochMilli(it.triggerAtMs).atZone(java.time.ZoneId.systemDefault()).toLocalTime() },
+            (session?.scheduledAtMs ?: c.state.armed.value?.triggerAtMs)?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime() },
+        )
+        Mode.WATCH -> Notifications.morningWatch(
+            this,
+            session?.nextAtMs?.let { java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime() },
+            session?.phase == RingPhase.SNOOZED,
         )
         Mode.NONE -> Notifications.working(this)
     }
@@ -155,15 +195,10 @@ class RingService : Service() {
         val cfg = c.settings.current.alarm
         ringStartedAt = System.currentTimeMillis()
         lastLaunchAt = 0L
-        player.start(
-            sources = Sounds.main(this, cfg, session.epochDay),
-            startVolume = 0.5f,
-            endVolume = 1f,
-            rampMillis = cfg.safeRampSeconds * 1000L,
-            boostStream = true,
-            loudnessBoost = Tones.boostEnabled(cfg),
-            loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
-        )
+        // Loud until he presses Start; quiet only while he makes real progress (see TaskVolumeGovernor).
+        RingController.beginTask(quietOnFirstStart = !session.wakeCheckMissed && !session.killed, limitMs = cfg.taskLimitMs(heavy = false))
+        silentTicks = 0
+        playRing(session, startVolume = 0.5f, rampMs = cfg.safeRampSeconds * 1000L)
         c.state.log("player", "Ring started (tone=${Tones.chosen(cfg)?.id ?: "custom"}, playing=${player.isPlaying})")
         if (!player.isPlaying) Notifications.postRingFallback(this)
         vibrator.start(cfg.vibration, VibrationPatterns.escalationLevel(0, cfg.safeRampSeconds * 1000L))
@@ -173,6 +208,19 @@ class RingService : Service() {
         handler.post(duckWatch)
         val autoStopAt = session.phaseStartedAtMs + cfg.autoStopMinutes.coerceIn(5, 60) * 60_000L
         handler.postDelayed({ c.wakeFlow.autoStop() }, (autoStopAt - System.currentTimeMillis()).coerceAtLeast(1_000L))
+    }
+
+    private fun playRing(session: RingSession, startVolume: Float, rampMs: Long) {
+        val cfg = c.settings.current.alarm
+        player.start(
+            sources = Sounds.main(this, cfg, session.epochDay),
+            startVolume = startVolume,
+            endVolume = 1f,
+            rampMillis = rampMs,
+            boostStream = true,
+            loudnessBoost = Tones.boostEnabled(cfg),
+            loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
+        )
     }
 
     private fun enterCheck(session: RingSession) {
@@ -187,7 +235,9 @@ class RingService : Service() {
         // within the quiet period it goes to full volume. The clock is the persisted start of the check, so a
         // restarted service never gets a second quiet period. With the setting off it is full as before:
         // the chosen alarm tone, clear from the start, full by 15 s.
-        val quietMs = WakeCheckRules.quietMs(cfg.quietWakeCheck, cfg.wakeCheckResponseSeconds)
+        RingController.beginTask(quietOnFirstStart = false, limitMs = cfg.taskLimitMs(heavy = true))
+        silentTicks = 0
+        val quietMs = WakeCheckRules.quietMs(cfg.quietWakeCheck, cfg.checkWindowSeconds)
         checkLoudAt = session.phaseStartedAtMs + quietMs
         checkIsQuiet = quietMs > 0 && System.currentTimeMillis() < checkLoudAt
         player.start(
@@ -205,19 +255,46 @@ class RingService : Service() {
         )
         if (checkIsQuiet) c.state.log("player", "Wake-Up Check started quiet, full volume in ${(checkLoudAt - System.currentTimeMillis()) / 1000} s")
         lastLaunchAt = 0L
+        solveDucked = false
+        handler.post(duckWatch)
         handler.post(checkWatchdog)
         handler.post(heartbeat)
         launchRingScreen()
     }
 
-    private fun enterPre() {
-        if (mode == Mode.PRE) return
+    private fun enterPre(session: RingSession) {
+        if (mode == Mode.PRE && modeKey == "pre:${session.id}") return
         stopOutputs()
         mode = Mode.PRE
-        modeKey = "pre"
+        modeKey = "pre:${session.id}"
         acquireWakeLock()
+        val cfg = c.settings.current.alarm
+        RingController.beginTask(quietOnFirstStart = false, limitMs = cfg.taskLimitMs(heavy = true))
         player.start(Sounds.gentle(this), 0.05f, 0.35f, 60_000L, boostStream = false)
-        handler.postDelayed({ if (mode == Mode.PRE) shutdown() }, PRE_ALARM_MS)
+        lastLaunchAt = 0L
+        launchRingScreen()
+        solveDucked = false
+        handler.post(duckWatch)
+        handler.post(heartbeat)
+        // Not answered with proof: the soft tone ends and the main alarm rings at its normal time.
+        handler.postDelayed({
+            if (mode == Mode.PRE) {
+                c.wakeFlow.preAlarmEnded("not answered")
+                refresh(null)
+            }
+        }, PRE_ALARM_MS)
+    }
+
+    /** A snooze or a pending check: silent, but the service stays up so a shutdown is noticed and the morning is not forgotten. */
+    private fun enterWatch(session: RingSession) {
+        val key = "watch:${session.id}:${session.phase}:${session.wakeChecksPassed}"
+        if (mode == Mode.WATCH && modeKey == key) return
+        stopOutputs()
+        wakeLock?.let { if (it.isHeld) it.release() }
+        wakeLock = null
+        mode = Mode.WATCH
+        modeKey = key
+        handler.post(heartbeat)
     }
 
     /** Every second: ends the check when its window runs out, and brings the screen back if he left it. */
@@ -227,6 +304,13 @@ class RingService : Service() {
             if (c.wakeFlow.wakeCheckExpired()) {
                 c.wakeFlow.missWakeCheck()
                 return
+            }
+            guardAudio {
+                c.state.session.value?.let {
+                    c.state.log("player", "Check sound had stopped, restarting it")
+                    val cfg = c.settings.current.alarm
+                    player.start(Sounds.main(this@RingService, cfg, it.epochDay), 1f, 1f, 1_000L, boostStream = true, loudnessBoost = Tones.boostEnabled(cfg), loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L)
+                }
             }
             if (checkIsQuiet && System.currentTimeMillis() >= checkLoudAt) {
                 checkIsQuiet = false
@@ -259,6 +343,7 @@ class RingService : Service() {
                 c.wakeFlow.heartbeat()
             }
             val cfg = c.settings.current.alarm
+            guardAudio { c.state.session.value?.let { playRing(it, startVolume = 1f, rampMs = 1_000L) } }
             vibrator.setLevel(VibrationPatterns.escalationLevel(now - ringStartedAt, cfg.safeRampSeconds * 2000L))
             if (!RingController.activityVisible && now - lastLaunchAt > RELAUNCH_MS) {
                 launchRingScreen()
@@ -271,23 +356,41 @@ class RingService : Service() {
     /** Twice a second: lowers the alarm while he is solving, back to full when he stops touching the screen. */
     private val duckWatch = object : Runnable {
         override fun run() {
-            if (mode != Mode.RING) return
+            if (mode != Mode.RING && mode != Mode.CHECK && mode != Mode.PRE) return
             updateDuck()
             handler.postDelayed(this, DUCK_WATCH_MS)
         }
     }
 
+    /** If the player object exists but nothing is audible for two checks in a row (a silent decoder error), start the sound again. */
+    private fun guardAudio(restart: () -> Unit) {
+        if (player.isAudible) {
+            silentTicks = 0
+            return
+        }
+        silentTicks++
+        if (silentTicks >= 2) {
+            silentTicks = 0
+            c.state.log("error", "Alarm sound was not audible, restarting it")
+            runCatching { restart() }
+        }
+    }
+
     private fun updateDuck() {
-        if (mode != Mode.RING) return
+        if (mode != Mode.RING && mode != Mode.CHECK && mode != Mode.PRE) return
         val cfg = c.settings.current.alarm
-        val interacting = RingController.activityVisible &&
-            System.currentTimeMillis() - RingController.lastInteractionAtMs < WakeCheckRules.SOLVE_IDLE_MS
-        val factor = if (interacting) cfg.solveVolume.factor else 1f
+        // Leaving the task (screen off, another window, background) puts the alarm back to full straight away.
+        val interactive = getSystemService(PowerManager::class.java)?.isInteractive != false
+        if (RingController.taskStarted && (!RingController.activityVisible || !RingController.windowFocused || !interactive)) {
+            RingController.taskLeave()
+        }
+        val quiet = RingController.taskQuiet()
+        val factor = if (quiet) cfg.solveVolume.factor else 1f
         player.setDuckFactor(factor)
         val nowDucked = factor < 1f
         if (nowDucked != solveDucked) {
             solveDucked = nowDucked
-            c.state.log("player", if (nowDucked) "Solving: alarm lowered to ${cfg.solveVolume.label}" else "Stopped solving: alarm back to full")
+            c.state.log("player", if (nowDucked) "Task under way: alarm lowered to ${cfg.solveVolume.label}" else "Task stalled, left or not started: alarm back to full (${RingController.taskState})")
         }
     }
 
@@ -313,6 +416,7 @@ class RingService : Service() {
         val target = when (session?.phase) {
             RingPhase.RINGING -> Mode.RING
             RingPhase.WAKE_CHECK_ACTIVE -> Mode.CHECK
+            RingPhase.PRE_RINGING -> Mode.PRE
             else -> mode
         }
         runCatching {
@@ -343,6 +447,7 @@ class RingService : Service() {
         modeKey = null
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
+        unwatchShutdown()
         RingController.releaseHandoffWakeLock()
         // Unregister before stopSelf(): a ring that starts before onDestroy runs must start a
         // fresh service instead of refreshing this one, which is about to be destroyed.
@@ -357,6 +462,7 @@ class RingService : Service() {
         if (mode != Mode.NONE) stopOutputs()
         handler.removeCallbacksAndMessages(null)
         wakeLock?.let { if (it.isHeld) it.release() }
+        unwatchShutdown()
         if (RingController.service === this) RingController.service = null
         super.onDestroy()
     }
@@ -372,7 +478,7 @@ class RingService : Service() {
         private const val CHECK_QUIET_VOLUME = 0.2f
         private const val CHECK_QUIET_VIBRATION = 0.4f
         private const val RELAUNCH_MS = 6_000L
-        private const val PRE_ALARM_MS = 120_000L
+        private const val PRE_ALARM_MS = 180_000L
         private const val WAKE_LOCK_MS = 65 * 60_000L
     }
 }

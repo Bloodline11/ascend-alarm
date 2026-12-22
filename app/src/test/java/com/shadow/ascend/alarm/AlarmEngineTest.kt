@@ -12,6 +12,7 @@ import com.shadow.ascend.domain.AlarmConfig
 import com.shadow.ascend.domain.AppSettings
 import com.shadow.ascend.domain.DayKind
 import com.shadow.ascend.domain.PlanConfig
+import com.shadow.ascend.domain.ProofType
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.domain.WeekendMode
 import org.junit.Assert.assertEquals
@@ -147,7 +148,7 @@ class AlarmEngineTest {
         c.wakeFlow.completeMission()
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
         checkShownAgo(6_000L)
-        assertTrue(c.wakeFlow.passWakeCheck())
+        assertTrue(c.wakeFlow.passWakeCheck(ProofType.SCAN))
         assertNull(c.state.session.value)
         assertEquals(WakeOutcome.FAIL, c.state.ledger.value.single { it.epochDay == day }.outcome)
     }
@@ -176,9 +177,9 @@ class AlarmEngineTest {
         assertTrue(s.killed)
     }
 
-    @Test fun ringDeadForLongerThanTheWindowIsRecordedAsAFail() {
+    @Test fun ringDeadForLongerThanFourHoursIsRecordedAsAFail() {
         onboard()
-        c.state.setSession(session(RingPhase.RINGING, startedAgoMs = 45 * 60_000L, heartbeatAgoMs = 40 * 60_000L))
+        c.state.setSession(session(RingPhase.RINGING, startedAgoMs = 5 * 3_600_000L, heartbeatAgoMs = 4 * 3_600_000L + 600_000L))
         c.wakeFlow.reconcile("test")
         assertNull(c.state.session.value)
         assertEquals(WakeOutcome.FAIL, c.state.ledger.value.single().outcome)
@@ -231,7 +232,7 @@ class AlarmEngineTest {
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
         assertTrue(c.scheduler.isArmed(AlarmKind.RESCUE))
         checkShownAgo(6_000L)
-        c.wakeFlow.passWakeCheck()
+        c.wakeFlow.passWakeCheck(ProofType.SCAN)
         assertFalse(c.scheduler.isArmed(AlarmKind.RESCUE))
     }
 
@@ -245,42 +246,48 @@ class AlarmEngineTest {
         assertTrue(c.scheduler.isArmed(AlarmKind.RESCUE))
     }
 
-    @Test fun aCheckCannotBePassedInUnderFiveSeconds() {
+    @Test fun aCheckCannotBePassedInUnderSixSeconds() {
         onboard(oneCheck())
         val day = LocalDate.now().toEpochDay()
         c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
         c.wakeFlow.completeMission()
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
-        assertFalse("never shown", c.wakeFlow.passWakeCheck())
+        assertFalse("never shown", c.wakeFlow.passWakeCheck(ProofType.SCAN))
         c.wakeFlow.markCheckShown()
-        assertFalse("just shown", c.wakeFlow.passWakeCheck())
+        assertFalse("just shown", c.wakeFlow.passWakeCheck(ProofType.SCAN))
         checkShownAgo(4_000L)
-        assertFalse(c.wakeFlow.passWakeCheck())
+        assertFalse(c.wakeFlow.passWakeCheck(ProofType.SCAN))
         assertEquals(RingPhase.WAKE_CHECK_ACTIVE, c.state.session.value!!.phase)
         checkShownAgo(5_500L)
-        assertTrue(c.wakeFlow.passWakeCheck())
+        assertFalse("a scan needs a human minimum of 6 s", c.wakeFlow.passWakeCheck(ProofType.SCAN))
+        checkShownAgo(6_500L)
+        assertTrue(c.wakeFlow.passWakeCheck(ProofType.SCAN))
         assertNull(c.state.session.value)
     }
 
-    @Test fun defaultIsTwoChecksTenMinutesApart() {
+    @Test fun defaultIsThreeChecksFiveMinutesThenSpaced() {
         onboard()
-        assertEquals(2, c.settings.current.alarm.safeWakeChecks)
+        assertEquals(3, c.settings.current.alarm.safeWakeChecks)
         val day = LocalDate.now().toEpochDay()
         c.wakeFlow.onAlarmFired(AlarmKind.MAIN, day, 0)
         val t0 = System.currentTimeMillis()
         c.wakeFlow.completeMission()
-        assertEquals(5 * 60_000.0, (c.state.session.value!!.nextAtMs!! - t0).toDouble(), 2_000.0)
+        val first = c.state.session.value!!
+        assertEquals(3, first.checkTimes.size)
+        assertEquals(5 * 60_000.0, (first.nextAtMs!! - t0).toDouble(), 2_000.0)
+        repeat(2) { i ->
+            c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
+            checkShownAgo(6_500L)
+            assertTrue(c.wakeFlow.passWakeCheck(ProofType.SCAN))
+            val s = c.state.session.value!!
+            assertEquals(RingPhase.WAKE_CHECK_PENDING, s.phase)
+            assertEquals(i + 1, s.wakeChecksPassed)
+            assertEquals((5 + 7 * (i + 1)) * 60_000.0, (s.nextAtMs!! - t0).toDouble(), 3_000.0)
+            assertNull(s.checkShownAtMs)
+        }
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
-        checkShownAgo(6_000L)
-        assertTrue(c.wakeFlow.passWakeCheck())
-        val s = c.state.session.value!!
-        assertEquals(RingPhase.WAKE_CHECK_PENDING, s.phase)
-        assertEquals(1, s.wakeChecksPassed)
-        assertEquals(10 * 60_000.0, (s.nextAtMs!! - System.currentTimeMillis()).toDouble(), 2_000.0)
-        assertNull(s.checkShownAtMs)
-        c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
-        checkShownAgo(6_000L)
-        assertTrue(c.wakeFlow.passWakeCheck())
+        checkShownAgo(6_500L)
+        assertTrue(c.wakeFlow.passWakeCheck(ProofType.SCAN))
         assertNull(c.state.session.value)
     }
 
@@ -291,8 +298,8 @@ class AlarmEngineTest {
         assertEquals(1_000_000L + 60_000L, com.shadow.ascend.domain.WakeCheckRules.deadlineMs(s.copy(checkShownAtMs = 1_000_000L), 60))
     }
 
-    @Test fun oldDefaultOfOneCheckMigratesToTwoUnlessChosen() {
-        assertEquals(2, AlarmConfig(wakeChecks = 1).migrated().wakeChecks)
+    @Test fun oldDefaultOfOneCheckMigratesToThreeUnlessChosen() {
+        assertEquals(3, AlarmConfig(wakeChecks = 1).migrated().wakeChecks)
         assertEquals(1, AlarmConfig(wakeChecks = 1, wakeChecksUserSet = true).migrated().wakeChecks)
         assertEquals(3, AlarmConfig(wakeChecks = 3).migrated().wakeChecks)
         assertEquals(0, AlarmConfig(wakeChecks = 0).migrated().wakeChecks)

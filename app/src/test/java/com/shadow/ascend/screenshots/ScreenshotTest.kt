@@ -50,6 +50,8 @@ class ScreenshotTest {
     @Test fun steps() = shot("04d_mission_steps") { Screens.steps() }
     @Test fun shake() = shot("04e_mission_shake") { Screens.shake() }
     @Test fun wakeCheck() = shot("04f_wake_check") { Screens.wakeCheck() }
+    @Test fun awakeProof() = shot("04g_awake_proof") { Screens.proof() }
+    @Test fun taskStalled() = shot("04h_task_alarm_back_to_full") { Screens.taskStalled() }
 
     @Test fun morning() = shot("05_morning") { Screens.morning() }
 

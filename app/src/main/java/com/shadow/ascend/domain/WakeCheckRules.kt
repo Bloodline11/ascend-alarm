@@ -24,17 +24,18 @@ object WakeCheckRules {
      * window, so the alarm is always at full volume well before the check runs out.
      */
     fun quietMs(enabled: Boolean, windowSeconds: Int): Long =
-        if (!enabled) 0L else minOf(QUIET_MS, windowSeconds.coerceIn(30, 180) * 500L)
+        if (!enabled) 0L else minOf(QUIET_MS, windowSeconds.coerceIn(30, 300) * 500L)
 
     /** Sums to solve to pass one check. */
     const val SUMS_TO_SOLVE = 2
 
-    fun canPass(shownAtMs: Long?, nowMs: Long): Boolean = shownAtMs != null && nowMs - shownAtMs >= MIN_SOLVE_MS
+    fun canPass(shownAtMs: Long?, nowMs: Long, minMs: Long = MIN_SOLVE_MS): Boolean = shownAtMs != null && nowMs - shownAtMs >= minMs
 
     /** The response window counts from the moment the screen showed, or from the grace limit if it never did. */
     fun deadlineMs(s: RingSession, windowSeconds: Int): Long =
-        (s.checkShownAtMs ?: (s.phaseStartedAtMs + SHOW_GRACE_MS)) + windowSeconds.coerceIn(30, 180) * 1000L
+        (s.checkShownAtMs ?: (s.phaseStartedAtMs + SHOW_GRACE_MS)) + windowSeconds.coerceIn(30, 300) * 1000L
 
     /** Minutes from finishing the mission (checksPassed = 0) or passing a check until the next check. */
-    fun gapMinutes(checksPassed: Int, firstAtMinutes: Int): Int = if (checksPassed == 0) firstAtMinutes else LATER_GAP_MINUTES
+    fun gapMinutes(checksPassed: Int, firstAtMinutes: Int, spacingMinutes: Int = LATER_GAP_MINUTES): Int =
+        if (checksPassed == 0) firstAtMinutes else spacingMinutes
 }
