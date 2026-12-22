@@ -6,7 +6,13 @@ import com.shadow.ascend.domain.BedtimePlanner
 import com.shadow.ascend.domain.DayKind
 import com.shadow.ascend.domain.PacingEngine
 import com.shadow.ascend.domain.ProgressState
+import com.shadow.ascend.domain.LightPhase
+import com.shadow.ascend.domain.LightUi
+import com.shadow.ascend.domain.LightUiModel
+import com.shadow.ascend.domain.LightsOutUi
 import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.domain.SleepOpportunity
+import com.shadow.ascend.domain.SleepSnapshot
 import com.shadow.ascend.domain.Stats
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.domain.WakeRecord
@@ -53,6 +59,11 @@ data class TodayState(
     val footerAction: FooterAction,
     val streak: Int,
     val week: List<WeekDot>,
+    val lightsOut: LightsOutUi = LightsOutUi(false, null),
+    /** "Earlier bed tonight": under the sleep need on 3 of the last 5 nights. */
+    val earlierBed: String? = null,
+    /** The morning light step, only between finishing the morning and finishing the light. */
+    val light: LightUi? = null,
 ) {
     val progress: Float get() = if (totalSteps == 0) (if (goalReached) 1f else 0f) else stepsDone.toFloat() / totalSteps
 }
@@ -66,6 +77,7 @@ object TodayModel {
         now: ZonedDateTime,
         issues: Int,
         use24h: Boolean = true,
+        sleep: SleepSnapshot = SleepSnapshot(),
     ): TodayState {
         val plan = settings.plan
         val today = now.toLocalDate()
@@ -151,6 +163,21 @@ object TodayModel {
             WeekDot(letters[i], state, d == today)
         }
 
+        val nowMs = now.toInstant().toEpochMilli()
+        val wakeDay = SleepOpportunity.wakeDayFor(armed?.epochDay, nowMs, zone)
+        val lightsOut = LightsOutUi(
+            visible = settings.onboarded && plan.enabled && SleepOpportunity.lightsOutVisible(now.hour),
+            loggedAtMs = sleep.bedtimes[wakeDay],
+        )
+        val nights = SleepOpportunity.nights(records, sleep.bedtimes)
+        val earlierBed = if (settings.onboarded && SleepOpportunity.shortfall(nights, today, plan.sleepNeedMinutes)) {
+            "Earlier bed tonight. You had less than ${formatNeed(plan.sleepNeedMinutes)} in bed on ${SleepOpportunity.SHORT_NIGHTS_NEEDED} of your last ${SleepOpportunity.WINDOW_NIGHTS} nights."
+        } else {
+            null
+        }
+        val todayRecord = records.firstOrNull { it.epochDay == today.toEpochDay() }
+        val lightUi = if (todayRecord?.dismissedAtMs != null) LightUiModel.of(sleep, today.toEpochDay(), nowMs) else null
+
         return TodayState(
             date = today,
             hasPlan = settings.onboarded,
@@ -176,8 +203,13 @@ object TodayModel {
             footerAction = action,
             streak = stats.cleanStreak,
             week = week,
+            lightsOut = lightsOut,
+            earlierBed = earlierBed,
+            light = lightUi?.takeIf { it.phase != LightPhase.DONE },
         )
     }
+
+    private fun formatNeed(minutes: Int): String = if (minutes % 60 == 0) "${minutes / 60} h" else "${minutes / 60} h ${minutes % 60} min"
 
     /** design.md 3.13 copy table. */
     fun footer(

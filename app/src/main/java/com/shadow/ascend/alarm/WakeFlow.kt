@@ -71,6 +71,8 @@ class WakeFlow(
             }
             AlarmKind.RESCUE -> reconcile("rescue")
             AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2 -> showBedtime(lead)
+            AlarmKind.CAFFEINE -> SleepNotifier.caffeine(context, settings.current, lead)
+            AlarmKind.LIGHT_NUDGE -> SleepNotifier.lightNudge(context, settings.current, epochDay)
         }
     }
 

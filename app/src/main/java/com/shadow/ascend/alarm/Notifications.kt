@@ -23,6 +23,7 @@ object Notifications {
     const val CH_PRE = "ascend_pre_alarm2"
     const val CH_BEDTIME = "ascend_bedtime"
     const val CH_STATUS = "ascend_status"
+    const val CH_SLEEP = "ascend_sleep_science"
 
     /** Backup channel: the system itself plays an alarm-stream sound and vibrates, with no help from our service. */
     const val CH_BACKUP = "ascend_alarm_backup"
@@ -30,6 +31,8 @@ object Notifications {
     const val ID_SERVICE = 1
     const val ID_BEDTIME = 2
     const val ID_FALLBACK = 3
+    const val ID_CAFFEINE = 7
+    const val ID_LIGHT = 8
 
     private val hhmm = DateTimeFormatter.ofPattern("HH:mm")
 
@@ -50,6 +53,9 @@ object Notifications {
                 silent(CH_PRE, "Pre-alarm", NotificationManager.IMPORTANCE_HIGH, "Gentle tone before the main alarm."),
                 NotificationChannel(CH_BEDTIME, "Bedtime reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "When to go to bed for tomorrow's wake time."
+                },
+                NotificationChannel(CH_SLEEP, "Sleep science", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Morning light and caffeine cut-off reminders."
                 },
                 backupChannel(),
                 silent(CH_STATUS, "Status", NotificationManager.IMPORTANCE_LOW, "Background status."),
@@ -224,18 +230,30 @@ object Notifications {
             context, 6, Intent(context, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val need = "${sleepNeedMinutes / 60}h ${sleepNeedMinutes % 60}m"
-        val n = NotificationCompat.Builder(context, CH_BEDTIME)
+        val windDown = leadMinutes > 20
+        val backup = if (backupMissing) " Tap to open Ascend once: the backup alarm is not set yet." else ""
+        val b = NotificationCompat.Builder(context, CH_BEDTIME)
             .setSmallIcon(R.drawable.ic_stat_ascend)
-            .setContentTitle(if (leadMinutes <= 20) "Bed in $leadMinutes minutes" else "Wind down: bed at ${hhmm.format(bedtime)}")
+            .setContentTitle(if (windDown) "Wind down" else "Lights out soon")
             .setContentText(
-                "Bed at ${hhmm.format(bedtime)} gives you $need before ${hhmm.format(wake)}. Dim the lights." +
-                    if (backupMissing) " Tap to open Ascend once: the backup alarm is not set yet." else "",
+                (if (windDown) "Dim the lights and put screens down. Evening light delays your body clock."
+                else "Put the phone on charge across the room, with the volume up.") +
+                    " Bed at ${hhmm.format(bedtime)} for ${hhmm.format(wake)}." + backup,
             )
+            .setStyle(NotificationCompat.BigTextStyle())
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(open)
-            .build()
+        if (!windDown) {
+            b.addAction(
+                0, "Lights out",
+                PendingIntent.getBroadcast(
+                    context, 9, Intent(context, SleepActionReceiver::class.java).setAction(SleepActionReceiver.ACTION_LIGHTS_OUT),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
+        }
+        val n = b.build()
         runCatching { nm.notify(ID_BEDTIME, n) }
     }
 }

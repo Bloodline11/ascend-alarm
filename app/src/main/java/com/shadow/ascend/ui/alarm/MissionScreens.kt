@@ -89,6 +89,28 @@ fun MissionAddScreen(onBack: () -> Unit, onPick: (MissionType) -> Unit, modifier
     }
 }
 
+/** Opens straight into the scanner (asking for the camera first). Used by the Reliability Fix button. */
+@Composable
+fun RegisterCodeRoute(onBack: () -> Unit) {
+    val vm = appViewModel { AlarmViewModel(it) }
+    val context = LocalContext.current
+    var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        granted = ok
+        if (!ok) onBack()
+    }
+    LaunchedEffect(Unit) { if (!granted) camera.launch(Manifest.permission.CAMERA) }
+    if (granted) {
+        ScanRegisterScreen(
+            onCancel = onBack,
+            onSaved = { code, label ->
+                vm.registerCode(code, label)
+                onBack()
+            },
+        )
+    }
+}
+
 @Composable
 fun MissionConfigRoute(index: Int, onBack: () -> Unit) {
     val vm = appViewModel { AlarmViewModel(it) }
@@ -243,7 +265,7 @@ fun ScanRegisterScreen(onCancel: () -> Unit, onSaved: (String, String) -> Unit) 
         Box(Modifier.fillMaxSize().background(AscendColors.bg)) {
             ScanView(
                 title = "Scan your code",
-                hint = "Hold the barcode or QR code in the frame.",
+                hint = "Hold the barcode or QR code in the frame. Pick one you can scan reliably in the kitchen or bathroom (the kettle, a tin), away from the bed.",
                 frameState = com.shadow.ascend.ui.missions.FrameState.IDLE,
                 onCode = { code = it },
                 onError = { onCancel() },

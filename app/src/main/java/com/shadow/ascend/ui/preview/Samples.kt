@@ -118,7 +118,10 @@ object Samples {
         }
 
     fun stats(range: StatsRange = StatsRange.D30, records: List<WakeRecord> = this.records): StatsState =
-        StatsModel.build(records, plan, progress, range, today, zone)
+        StatsModel.build(
+            records, plan, progress, range, today, zone,
+            bedtimes = records.mapNotNull { r -> r.dismissedAtMs?.let { r.epochDay to it - (7 * 60 + 20) * 60_000L } }.toMap(),
+        )
 
     fun planSetup(draft: PlanConfig = plan, edit: Boolean = true): PlanSetupState {
         val projection = RisePlanner.project(draft, if (edit) progress else ProgressState(), today.plusDays(1))

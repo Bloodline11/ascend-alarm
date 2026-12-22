@@ -8,7 +8,11 @@ import com.shadow.ascend.domain.AppSettings
 import com.shadow.ascend.domain.DayOverride
 import com.shadow.ascend.domain.PacingEngine
 import com.shadow.ascend.domain.ProgressState
+import com.shadow.ascend.data.SleepLogStore
 import com.shadow.ascend.domain.RisePlanner
+import com.shadow.ascend.domain.SleepOpportunity
+import com.shadow.ascend.domain.SleepSnapshot
+import java.time.ZoneId
 import com.shadow.ascend.domain.WakeRecord
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,6 +31,7 @@ data class HomeUi(
     val records: List<WakeRecord>,
     val nowMs: Long,
     val issues: Int = 0,
+    val sleep: SleepSnapshot = SleepSnapshot(),
 )
 
 class HomeViewModel(private val c: AppContainer) : ViewModel() {
@@ -38,17 +43,33 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    private val sleepLog = SleepLogStore.get(c.appContext)
+
     val ui: StateFlow<HomeUi> = combine(
         combine(c.settings.settings, c.state.progress, c.state.armed, c.state.ledger, ticker) { s, p, a, l, t ->
             HomeUi(s, p, a, l, t)
         },
         issues,
-    ) { u, i -> u.copy(issues = i) }
+        sleepLog.log,
+    ) { u, i, sl -> u.copy(issues = i, sleep = SleepSnapshot(sl.bedtimes, sl.light, sleepLog.doneDays(u.nowMs))) }
         .stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5_000),
             HomeUi(c.settings.current, c.state.progress.value, c.state.armed.value, c.state.ledger.value, System.currentTimeMillis()),
         )
+
+    fun lightsOut() {
+        val now = System.currentTimeMillis()
+        val day = SleepOpportunity.wakeDayFor(c.state.armed.value?.epochDay, now, ZoneId.systemDefault())
+        sleepLog.logLightsOut(day, now)
+    }
+
+    fun lightAction(change: (com.shadow.ascend.domain.LightDay, Long) -> com.shadow.ascend.domain.LightDay) {
+        val now = System.currentTimeMillis()
+        val day = LocalDate.now().toEpochDay()
+        sleepLog.changeLight(day, now) { change(it, now) }
+        c.scheduler.cancel(com.shadow.ascend.data.AlarmKind.LIGHT_NUDGE)
+    }
 
     fun refreshIssues() {
         issues.value = c.reliability.check().count { it.required && !it.ok }

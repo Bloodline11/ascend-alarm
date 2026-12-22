@@ -67,6 +67,13 @@ import com.shadow.ascend.ui.missions.ProofView
 import com.shadow.ascend.ui.missions.TaskSignals
 import com.shadow.ascend.data.RingSession
 import com.shadow.ascend.domain.Feel
+import com.shadow.ascend.domain.LightPhase
+import com.shadow.ascend.domain.LightUi
+import com.shadow.ascend.domain.LightUiModel
+import com.shadow.ascend.domain.SleepSnapshot
+import com.shadow.ascend.ui.components.LightActions
+import com.shadow.ascend.ui.components.LightCard
+import androidx.compose.runtime.collectAsState
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.domain.mission.MissionFallbackPolicy
 import com.shadow.ascend.domain.mission.MissionSpec
@@ -500,23 +507,31 @@ private fun PendingScreen(s: RingSession, onClose: () -> Unit) {
 
 @Composable
 private fun MorningRoute(vm: RingViewModel, m: MorningSnapshot, onDone: () -> Unit) {
-    val ticked = remember { mutableStateListOf(false, false, false) }
+    val ticked = remember { mutableStateListOf(false, false) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
+    val sleepLog by vm.sleepLog.collectAsState()
+    val running = sleepLog.light.running
+    LaunchedEffect(running) {
         while (true) {
-            delay(15_000)
+            delay(if (running) 1_000 else 15_000)
             now = System.currentTimeMillis()
         }
     }
+    val light = if (m.isTest) null else LightUiModel.of(SleepSnapshot(sleepLog.bedtimes, sleepLog.light, vm.lightDoneDays(now)), m.epochDay, now)
     MorningScreen(
         m = m,
-        lightMinutesLeft = (30 - ((now - m.wokeAtMs) / 60_000)).toInt().coerceAtLeast(0),
+        light = light,
+        lightActions = LightActions(
+            start = { vm.lightAction(m.epochDay) { d, t -> d.start(t) } },
+            pause = { vm.lightAction(m.epochDay) { d, t -> d.pause(t) } },
+            done = { vm.lightAction(m.epochDay) { d, t -> d.done(t) } },
+        ),
         ticked = ticked,
         onTick = { i -> ticked[i] = !ticked[i] },
         feel = vm.feel,
         onFeel = vm::saveFeel,
         onDone = {
-            vm.saveChecklist(ticked.count { it })
+            vm.saveChecklist(ticked.count { it } + if (light?.phase == LightPhase.DONE) 1 else 0)
             onDone()
         },
     )
@@ -525,7 +540,8 @@ private fun MorningRoute(vm: RingViewModel, m: MorningSnapshot, onDone: () -> Un
 @Composable
 fun MorningScreen(
     m: MorningSnapshot,
-    lightMinutesLeft: Int,
+    light: LightUi?,
+    lightActions: LightActions,
     ticked: List<Boolean>,
     onTick: (Int) -> Unit,
     feel: Feel?,
@@ -567,11 +583,12 @@ fun MorningScreen(
             Spacer(Modifier.height(AscendSpace.l))
             StepCard(m, use24h)
             Spacer(Modifier.height(AscendSpace.xl))
-            Overline("Next 30 minutes")
-            Spacer(Modifier.height(AscendSpace.m))
+            if (light != null) {
+                LightCard(light, lightActions)
+                Spacer(Modifier.height(AscendSpace.cardGap))
+            }
             Column(Modifier.fillMaxWidth().clip(AscendShape.rL).background(AscendColors.surface1).border(1.dp, AscendColors.hairline, AscendShape.rL)) {
                 val items = listOf(
-                    Triple("Light", "Curtains open or step outside", "$lightMinutesLeft min"),
                     Triple("Glass of water", null, null),
                     Triple("Out of the bedroom", null, null),
                 )

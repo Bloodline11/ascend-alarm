@@ -1,6 +1,9 @@
 package com.shadow.ascend.ui.stats
 
+import com.shadow.ascend.domain.Consistency
 import com.shadow.ascend.domain.DayKind
+import com.shadow.ascend.domain.SleepOpportunity
+import com.shadow.ascend.domain.WakeConsistency
 import com.shadow.ascend.domain.PlanConfig
 import com.shadow.ascend.domain.ProgressState
 import com.shadow.ascend.domain.RisePlanner
@@ -41,6 +44,12 @@ data class StatsState(
     val doneMinutes: Int,
     val totalMinutes: Int,
     val week: List<DayRow>,
+    val consistency: Consistency? = null,
+    val consistencyInsight: String = "",
+    /** Average hours in bed over the last 14 mornings that have a logged bedtime. */
+    val sleepAverageMinutes: Int? = null,
+    val sleepNeedMinutes: Int = 0,
+    val nightsLogged: Int = 0,
 )
 
 object StatsModel {
@@ -58,6 +67,7 @@ object StatsModel {
         range: StatsRange,
         today: LocalDate,
         zone: ZoneId,
+        bedtimes: Map<Long, Long> = emptyMap(),
     ): StatsState {
         val sorted = records.sortedBy { it.epochDay }
         val first = sorted.firstOrNull()?.let { LocalDate.ofEpochDay(it.epochDay) }
@@ -92,6 +102,9 @@ object StatsModel {
             val r = byDay[d.toEpochDay()]
             DayRow(d, r?.let { signedMinute(it.scheduledAtMs, zone) }, r?.dismissedAtMs?.let { signedMinute(it, zone) }, r?.outcome, r)
         }.reversed()
+        val consistency = WakeConsistency.compute(records, today, zone)
+        val nights = SleepOpportunity.nights(records, bedtimes)
+        val recentNights = nights.count { it.epochDay > today.toEpochDay() - 14 }
         return StatsState(
             range = range,
             hasData = inRange.isNotEmpty(),
@@ -109,6 +122,11 @@ object StatsModel {
             doneMinutes = RisePlanner.clampedAdvance(plan, progress),
             totalMinutes = RisePlanner.distanceMinutes(plan),
             week = week,
+            consistency = consistency,
+            consistencyInsight = consistency?.let { WakeConsistency.insight(it) } ?: "",
+            sleepAverageMinutes = SleepOpportunity.averageMinutes(nights, today),
+            sleepNeedMinutes = plan.sleepNeedMinutes,
+            nightsLogged = recentNights,
         )
     }
 

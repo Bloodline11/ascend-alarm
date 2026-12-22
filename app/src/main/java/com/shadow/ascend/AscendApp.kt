@@ -18,6 +18,8 @@ import com.shadow.ascend.reliability.ReliabilityChecker
  * Room and WorkManager are lazy and only used once the user is unlocked.
  */
 class AppContainer(private val context: Context) {
+    val appContext: Context get() = context
+
     val settings = SettingsStore(context)
     val state = EngineStateStore(context)
     val scheduler = AlarmScheduler(context, settings, state)

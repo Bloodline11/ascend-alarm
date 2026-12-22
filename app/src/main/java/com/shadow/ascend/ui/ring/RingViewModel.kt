@@ -74,6 +74,17 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
 
     private var chainKey: String? = null
 
+    private val sleepLogStore = com.shadow.ascend.data.SleepLogStore.get(c.appContext)
+    val sleepLog: StateFlow<com.shadow.ascend.data.SleepLog> = sleepLogStore.log
+
+    fun lightDoneDays(now: Long): Set<Long> = sleepLogStore.doneDays(now)
+
+    fun lightAction(day: Long, change: (com.shadow.ascend.domain.LightDay, Long) -> com.shadow.ascend.domain.LightDay) {
+        val now = System.currentTimeMillis()
+        sleepLogStore.changeLight(day, now) { change(it, now) }
+        c.scheduler.cancel(com.shadow.ascend.data.AlarmKind.LIGHT_NUDGE)
+    }
+
     val registeredCode: String? get() = c.settings.current.registeredCode
     val codeLabel: String? get() = c.settings.current.registeredCodeLabel
 

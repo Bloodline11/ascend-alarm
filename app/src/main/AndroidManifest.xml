@@ -89,6 +89,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".alarm.SleepActionReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".alarm.SystemEventReceiver"
             android:directBootAware="true"
             android:exported="true">

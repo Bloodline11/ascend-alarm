@@ -70,6 +70,8 @@ data class TodayActions(
     val testAlarm: () -> Unit = {},
     val speedUp: () -> Unit = {},
     val slowDown: () -> Unit = {},
+    val lightsOut: () -> Unit = {},
+    val light: com.shadow.ascend.ui.components.LightActions = com.shadow.ascend.ui.components.LightActions(),
 )
 
 @Composable
@@ -110,15 +112,45 @@ fun TodayScreen(state: TodayState, actions: TodayActions, modifier: Modifier = M
             } else {
                 Hero(state, actions.openAlarm, use24h)
                 Spacer(Modifier.height(AscendSpace.xl))
+                state.light?.let {
+                    com.shadow.ascend.ui.components.LightCard(it, actions.light, compact = true)
+                    Spacer(Modifier.height(AscendSpace.cardGap))
+                }
+                state.earlierBed?.let {
+                    Banner(text = it, tone = Tone.WARN)
+                    Spacer(Modifier.height(AscendSpace.cardGap))
+                }
                 ArcCard(state, actions, use24h)
                 Spacer(Modifier.height(AscendSpace.cardGap))
                 StreakRow(state)
+                if (state.lightsOut.visible) {
+                    Spacer(Modifier.height(AscendSpace.cardGap))
+                    LightsOutRow(state.lightsOut, actions.lightsOut, use24h)
+                }
                 Spacer(Modifier.height(AscendSpace.s))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(AscendSpace.s)) {
                     TextAction("Skip once", actions.skipOnce)
                     TextAction("Test alarm", actions.testAlarm)
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LightsOutRow(l: com.shadow.ascend.domain.LightsOutUi, onClick: () -> Unit, use24h: Boolean) {
+    val at = l.loggedAtMs?.let { formatClock(java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime(), use24h) }
+    AscendCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = AscendSpace.cardH, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                Text("Lights out", style = AscendType.body, color = AscendColors.textPrimary)
+                Text(
+                    if (at != null) "Logged at $at" else "Tap when you get into bed.",
+                    style = AscendType.label,
+                    color = AscendColors.textSecondary,
+                )
+            }
+            if (at == null) com.shadow.ascend.ui.components.OutlineButton("Lights out", onClick) else TextAction("Log again", onClick)
         }
     }
 }

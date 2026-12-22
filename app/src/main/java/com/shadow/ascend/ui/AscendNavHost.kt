@@ -65,6 +65,7 @@ import com.shadow.ascend.ui.plan.PlanSetupRoute
 import com.shadow.ascend.ui.plan.PlanTabRoute
 import com.shadow.ascend.ui.plan.SkipOnceSheet
 import com.shadow.ascend.ui.reliability.ReliabilityRoute
+import com.shadow.ascend.ui.alarm.RegisterCodeRoute
 import com.shadow.ascend.ui.settings.SettingsRoute
 import com.shadow.ascend.ui.stats.StatsRoute
 import com.shadow.ascend.ui.theme.AscendColors
@@ -95,6 +96,7 @@ object Routes {
     const val MISSION = "mission/{index}"
     const val RELIABILITY = "reliability"
     const val SETTINGS = "settings"
+    const val REGISTER_CODE = "register_code"
 
     fun mission(index: Int) = "mission/$index"
 }
@@ -135,7 +137,7 @@ fun AscendNavHost(startOnboarding: Boolean) {
                 }
                 composable(Routes.PERMISSIONS) {
                     var offer by rememberSaveable { mutableStateOf(false) }
-                    ReliabilityRoute(onBack = null, onboarding = true, onNext = { offer = true })
+                    ReliabilityRoute(onBack = null, onboarding = true, onNext = { offer = true }, onRegisterCode = { nav.navigate(Routes.REGISTER_CODE) })
                     if (offer) TestOfferSheet(onDone = { nav.navigate(Routes.MAIN) { popUpTo(Routes.PERMISSIONS) { inclusive = true } } })
                 }
                 composable(Routes.MAIN) {
@@ -155,7 +157,8 @@ fun AscendNavHost(startOnboarding: Boolean) {
                 composable(Routes.MISSION, arguments = listOf(navArgument("index") { type = NavType.IntType })) { entry ->
                     MissionConfigRoute(index = entry.arguments?.getInt("index") ?: 0, onBack = { nav.popBackStack() })
                 }
-                composable(Routes.RELIABILITY) { ReliabilityRoute(onBack = { nav.popBackStack() }) }
+                composable(Routes.RELIABILITY) { ReliabilityRoute(onBack = { nav.popBackStack() }, onRegisterCode = { nav.navigate(Routes.REGISTER_CODE) }) }
+                composable(Routes.REGISTER_CODE) { RegisterCodeRoute(onBack = { nav.popBackStack() }) }
                 composable(Routes.SETTINGS) {
                     SettingsRoute(
                         onBack = { nav.popBackStack() },
@@ -243,7 +246,7 @@ private fun TodayRoute(nav: NavHostController, onTab: (Tab) -> Unit) {
     }
     val zone = ZoneId.systemDefault()
     val state = remember(ui, use24h) {
-        TodayModel.build(ui.settings, ui.progress, ui.armed, ui.records, ZonedDateTime.ofInstant(Instant.ofEpochMilli(ui.nowMs), zone), ui.issues, use24h)
+        TodayModel.build(ui.settings, ui.progress, ui.armed, ui.records, ZonedDateTime.ofInstant(Instant.ofEpochMilli(ui.nowMs), zone), ui.issues, use24h, ui.sleep)
     }
     TodayScreen(
         state = state,
@@ -261,6 +264,12 @@ private fun TodayRoute(nav: NavHostController, onTab: (Tab) -> Unit) {
             },
             speedUp = vm::acceptSpeedUp,
             slowDown = vm::acceptSlowDown,
+            lightsOut = vm::lightsOut,
+            light = com.shadow.ascend.ui.components.LightActions(
+                start = { vm.lightAction { d, now -> d.start(now) } },
+                pause = { vm.lightAction { d, now -> d.pause(now) } },
+                done = { vm.lightAction { d, now -> d.done(now) } },
+            ),
         ),
     )
     if (skip) SkipOnceSheet(onDismiss = { skip = false })

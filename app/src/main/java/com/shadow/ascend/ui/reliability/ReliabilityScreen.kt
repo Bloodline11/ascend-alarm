@@ -191,7 +191,7 @@ fun relRow(row: CheckRow, systemNext: String?): RelRow {
 }
 
 @Composable
-fun ReliabilityRoute(onBack: (() -> Unit)?, onboarding: Boolean = false, onNext: () -> Unit = {}) {
+fun ReliabilityRoute(onBack: (() -> Unit)?, onboarding: Boolean = false, onNext: () -> Unit = {}, onRegisterCode: () -> Unit = {}) {
     val vm = appViewModel { ReliabilityViewModel(it) }
     val rows by vm.rows.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
@@ -234,6 +234,7 @@ fun ReliabilityRoute(onBack: (() -> Unit)?, onboarding: Boolean = false, onNext:
             is Fix.Permission -> permission.launch(f.permission)
             is Fix.OpenSettings -> OemSettings.openFirst(context, f.intents)
             Fix.Rearm -> vm.rearm()
+            Fix.RegisterCode -> onRegisterCode()
             null -> Unit
         }
     }

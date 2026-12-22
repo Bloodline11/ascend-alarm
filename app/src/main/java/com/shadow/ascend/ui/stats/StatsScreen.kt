@@ -83,6 +83,7 @@ class StatsViewModel(private val c: AppContainer) : ViewModel() {
     val records: StateFlow<List<WakeRecord>> = c.history.records().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), c.state.ledger.value)
     val settings: StateFlow<AppSettings> = c.settings.settings
     val progress: StateFlow<ProgressState> = c.state.progress
+    val sleepLog: StateFlow<com.shadow.ascend.data.SleepLog> = com.shadow.ascend.data.SleepLogStore.get(c.appContext).log
 
     init {
         viewModelScope.launch(Dispatchers.IO) { runCatching { c.history.flushPending() } }
@@ -117,8 +118,9 @@ fun StatsRoute() {
         if (uri != null) scope.launch { snackbar(if (vm.writeCsv(uri, context)) "Exported." else "Could not write the file.") }
     }
     val today = LocalDate.now()
-    val state = remember(records, settings.plan, progress, range) {
-        StatsModel.build(records, settings.plan, progress, range, today, ZoneId.systemDefault())
+    val sleepLog by vm.sleepLog.collectAsStateWithLifecycle()
+    val state = remember(records, settings.plan, progress, range, sleepLog) {
+        StatsModel.build(records, settings.plan, progress, range, today, ZoneId.systemDefault(), sleepLog.bedtimes)
     }
     StatsScreen(state, StatsActions(range = { range = it }, openDay = { day = it }, export = { exporter.launch("ascend-stats-$today.csv") }))
     day?.let { DayDetailSheet(it) { day = null } }
@@ -169,6 +171,10 @@ fun StatsScreen(state: StatsState, actions: StatsActions, modifier: Modifier = M
                 Spacer(Modifier.height(AscendSpace.m))
                 Text("${state.doneMinutes} of ${state.totalMinutes} min done", style = AscendType.label, color = AscendColors.textSecondary)
             }
+            Spacer(Modifier.height(AscendSpace.cardGap))
+            ConsistencyCard(state, use24h)
+            Spacer(Modifier.height(AscendSpace.cardGap))
+            SleepOpportunityCard(state)
             SectionLabel("Last 7 days")
             Column(Modifier.fillMaxWidth().clip(AscendShape.rL).background(AscendColors.surface1)) {
                 state.week.forEachIndexed { i, row ->
@@ -181,6 +187,60 @@ fun StatsScreen(state: StatsState, actions: StatsActions, modifier: Modifier = M
         }
     }
 }
+
+@Composable
+private fun ConsistencyCard(state: StatsState, use24h: Boolean) {
+    val c = state.consistency
+    AscendCard(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text("Wake time consistency", style = AscendType.heading, color = AscendColors.textPrimary)
+        Text("Last 14 mornings, from when you proved you were awake", style = AscendType.label, color = AscendColors.textSecondary)
+        Spacer(Modifier.height(AscendSpace.m))
+        if (c == null) {
+            Text("Needs 4 mornings with a proven wake time.", style = AscendType.body, color = AscendColors.textSecondary)
+        } else {
+            Row(verticalAlignment = Alignment.Bottom) {
+                ClampFontScale { Text("within ${c.withinMinutes}", style = AscendType.timeM, color = AscendColors.textPrimary, maxLines = 1) }
+                Spacer(Modifier.width(6.dp))
+                Text("min", style = AscendType.label, color = AscendColors.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
+                Spacer(Modifier.weight(1f))
+                StatusPill(if (c.onTarget) "On target" else "Spread out", if (c.onTarget) Tone.SUCCESS else Tone.WARN)
+            }
+            Text(
+                "Usual time ${formatClock(c.usualMinute, use24h)}. Target: about 30 minutes either side, weekends included.",
+                style = AscendType.label,
+                color = AscendColors.textSecondary,
+            )
+            Spacer(Modifier.height(AscendSpace.s))
+            Text(state.consistencyInsight, style = AscendType.label, color = AscendColors.textTertiary)
+        }
+    }
+}
+
+@Composable
+private fun SleepOpportunityCard(state: StatsState) {
+    AscendCard(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+        Text("Time in bed", style = AscendType.heading, color = AscendColors.textPrimary)
+        Text("From Lights out to your proven wake time", style = AscendType.label, color = AscendColors.textSecondary)
+        Spacer(Modifier.height(AscendSpace.m))
+        val avg = state.sleepAverageMinutes
+        if (avg == null) {
+            Text("Tap Lights out on Today when you get into bed. Nights without it are skipped.", style = AscendType.body, color = AscendColors.textSecondary)
+        } else {
+            Row(verticalAlignment = Alignment.Bottom) {
+                ClampFontScale { Text(hoursMinutes(avg), style = AscendType.timeM, color = AscendColors.textPrimary, maxLines = 1) }
+                Spacer(Modifier.weight(1f))
+                Text("need ${hoursMinutes(state.sleepNeedMinutes)}", style = AscendType.label, color = AscendColors.textSecondary, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            Text(
+                "Average over ${state.nightsLogged} logged ${if (state.nightsLogged == 1) "night" else "nights"}. This is time in bed, not time asleep.",
+                style = AscendType.label,
+                color = AscendColors.textTertiary,
+            )
+        }
+    }
+}
+
+private fun hoursMinutes(minutes: Int): String = "${minutes / 60} h ${minutes % 60} min"
 
 @Composable
 private fun Kpi(caption: String, value: String, delta: String, modifier: Modifier) {

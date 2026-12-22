@@ -55,13 +55,16 @@ class ScreenshotTest {
 
     @Test fun morning() = shot("05_morning") { Screens.morning() }
 
-    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    @Config(qualifiers = "w360dp-h1400dp-xhdpi")
     @Test fun morningFull() = shot("05b_morning_full") { Screens.morning() }
+
+    @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    @Test fun morningLightRunning() = shot("05c_morning_light_running") { Screens.morningLightRunning() }
 
     @Test fun stats() = shot("06_stats") { Screens.stats() }
     @Test fun statsEmpty() = shot("06b_stats_empty") { Screens.statsEmpty() }
 
-    @Config(qualifiers = "w360dp-h1500dp-xhdpi")
+    @Config(qualifiers = "w360dp-h2100dp-xhdpi")
     @Test fun statsFull() = shot("06c_stats_full") { Screens.stats() }
 
     @Test fun reliability() = shot("07_reliability") { Screens.reliability() }
@@ -82,7 +85,7 @@ class ScreenshotTest {
     @Test fun missionAdd() = shot("09b_mission_add") { Screens.missionAdd() }
     @Test fun missionConfig() = shot("09c_mission_config_maths") { Screens.missionConfig() }
 
-    @Config(qualifiers = "w360dp-h1800dp-xhdpi")
+    @Config(qualifiers = "w360dp-h2300dp-xhdpi")
     @Test fun settingsFull() = shot("10_settings_full") { Screens.settings() }
 
     @Test fun onboarding1() = shot("11_onboarding_1") { Screens.onboarding(0) }

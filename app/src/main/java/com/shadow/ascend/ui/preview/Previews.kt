@@ -185,10 +185,22 @@ object Screens {
 
     @Composable fun morning() = MorningScreen(
         m = Samples.morning,
-        lightMinutesLeft = 28,
-        ticked = listOf(true, false, false),
+        light = com.shadow.ascend.domain.LightUi(com.shadow.ascend.domain.LightPhase.IDLE, com.shadow.ascend.domain.LightRules.TARGET_MS, 4),
+        lightActions = com.shadow.ascend.ui.components.LightActions(),
+        ticked = listOf(true, false),
         onTick = {},
         feel = com.shadow.ascend.domain.Feel.FINE,
+        onFeel = {},
+        onDone = {},
+    )
+
+    @Composable fun morningLightRunning() = MorningScreen(
+        m = Samples.morning,
+        light = com.shadow.ascend.domain.LightUi(com.shadow.ascend.domain.LightPhase.RUNNING, 18 * 60_000L + 20_000L, 5),
+        lightActions = com.shadow.ascend.ui.components.LightActions(),
+        ticked = listOf(true, false),
+        onTick = {},
+        feel = null,
         onFeel = {},
         onDone = {},
     )

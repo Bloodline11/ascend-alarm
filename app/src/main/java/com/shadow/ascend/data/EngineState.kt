@@ -20,6 +20,12 @@ enum class AlarmKind(val requestCode: Int) {
 
     /** Second, independent alarm 45 s after the main alarm. Does nothing if the main alarm already rang. */
     MAIN_BACKUP(109),
+
+    /** Sleep science: caffeine cut-off reminder (bedtime minus a few hours). Notification only. */
+    CAFFEINE(110),
+
+    /** Sleep science: morning light nudge 20 min after the morning finished. Notification only. */
+    LIGHT_NUDGE(111),
 }
 
 @Serializable

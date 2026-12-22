@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.shadow.ascend.AppContainer
 import com.shadow.ascend.domain.AppSettings
+import com.shadow.ascend.domain.CaffeineRules
 import com.shadow.ascend.domain.PlanConfig
 import com.shadow.ascend.domain.ProgressState
 import com.shadow.ascend.domain.Stats
@@ -219,6 +220,44 @@ fun SettingsScreen(settings: AppSettings, issues: Int, version: String, actions:
                     },
                 ),
             )
+        }
+        item {
+            SectionLabel("Sleep science")
+            val sc = settings.sleep
+            ListGroup(
+                rows = listOf<@Composable () -> Unit>(
+                    {
+                        SwitchRow(
+                            "Morning light reminder",
+                            sc.lightReminder,
+                            { v -> actions.update { it.copy(sleep = it.sleep.copy(lightReminder = v)) } },
+                            supporting = "A nudge 20 minutes after your morning if the 30 minute light timer has not started.",
+                        )
+                    },
+                    {
+                        SwitchRow(
+                            "Caffeine cut-off",
+                            sc.caffeineReminder,
+                            { v -> actions.update { it.copy(sleep = it.sleep.copy(caffeineReminder = v)) } },
+                            supporting = "A reminder before bedtime. Caffeine 6 hours before bed cut sleep by over an hour in one study.",
+                        )
+                    },
+                    {
+                        Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
+                            Text("Cut-off before bed", style = AscendType.body, color = AscendColors.textPrimary)
+                            Text("8 hours leaves a buffer", style = AscendType.label, color = AscendColors.textSecondary)
+                            Spacer(Modifier.height(AscendSpace.s))
+                            val hours = (CaffeineRules.MIN_HOURS..CaffeineRules.MAX_HOURS).toList()
+                            SegmentedControl(
+                                options = hours.map { "$it h" },
+                                selected = hours.indexOf(sc.safeCaffeineHours),
+                                onSelect = { i -> actions.update { it.copy(sleep = it.sleep.copy(caffeineHoursBeforeBed = hours[i])) } },
+                            )
+                        }
+                    },
+                ),
+            )
+            GroupFooter("Wind-down and lights-out reminders use the bedtime reminders above. Tap Lights out on Today to log bedtime.")
         }
         item {
             SectionLabel("Reliability")

@@ -199,6 +199,7 @@ data class AppSettings(
     val timeFormat: TimeFormat = TimeFormat.SYSTEM,
     /** OEM battery tips he has ticked as done (they cannot be verified automatically). */
     val oemTipsDone: List<String> = emptyList(),
+    val sleep: SleepScienceConfig = SleepScienceConfig(),
 )
 
 /** Adaptive pacing state, updated once per day by [PacingEngine]. */

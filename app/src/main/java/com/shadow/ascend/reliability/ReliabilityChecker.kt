@@ -48,6 +48,9 @@ sealed interface Fix {
     data class Permission(val permission: String) : Fix
     data class OpenSettings(val intents: List<Intent>) : Fix
     data object Rearm : Fix
+
+    /** Opens the code registration screen directly. */
+    data object RegisterCode : Fix
 }
 
 data class CheckRow(
@@ -207,9 +210,14 @@ class ReliabilityChecker(
         val caps = proofCaps()
         rows += CheckRow(
             CheckId.AWAKE_PROOF, "Awake proof",
-            ProofPolicy.describe(proofMode, caps),
+            ProofPolicy.describe(proofMode, caps) +
+                if (!caps.codeRegistered && proofMode != ProofMode.STEPS) " Use any barcode or QR you can scan reliably in the kitchen or bathroom (the kettle, a tin), away from the bed." else "",
             !ProofPolicy.degraded(proofMode, caps) && (caps.scan || caps.steps), true,
-            if (!caps.camera) Fix.Permission(Manifest.permission.CAMERA) else Fix.OpenSettings(listOf(appDetails())),
+            when {
+                !caps.codeRegistered && proofMode != ProofMode.STEPS -> Fix.RegisterCode
+                !caps.camera -> Fix.Permission(Manifest.permission.CAMERA)
+                else -> Fix.OpenSettings(listOf(appDetails()))
+            },
         )
 
         val armedOk = !s.plan.enabled || (state.armed.value != null && scheduler.isArmed(AlarmKind.MAIN))

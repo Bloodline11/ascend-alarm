@@ -9,6 +9,10 @@ import com.shadow.ascend.data.AlarmKind
 import com.shadow.ascend.data.ArmedAlarm
 import com.shadow.ascend.data.EngineStateStore
 import com.shadow.ascend.data.SettingsStore
+import com.shadow.ascend.data.SleepLogStore
+import com.shadow.ascend.domain.AppSettings
+import com.shadow.ascend.domain.CaffeineRules
+import com.shadow.ascend.domain.LightRules
 import com.shadow.ascend.domain.AlarmSlot
 import com.shadow.ascend.domain.BedtimePlanner
 import com.shadow.ascend.domain.RecoveryPolicy
@@ -41,7 +45,7 @@ class AlarmScheduler(
             RisePlanner.nextAlarm(now, s.plan, s.overrides, state.progress.value, state.handledDays())
         }
         if (slot == null) {
-            listOf(AlarmKind.MAIN, AlarmKind.MAIN_BACKUP, AlarmKind.PRE, AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2).forEach(::cancel)
+            listOf(AlarmKind.MAIN, AlarmKind.MAIN_BACKUP, AlarmKind.PRE, AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2, AlarmKind.CAFFEINE, AlarmKind.LIGHT_NUDGE).forEach(::cancel)
             if (state.armed.value != null) state.log("armed", "No alarm scheduled ($reason)")
             state.setArmed(null)
             return null
@@ -78,9 +82,42 @@ class AlarmScheduler(
             }
         }
 
+        armSleepScience(s, slot.isOverride, slot.epochDay, bedtime, now, nowMs)
+
         state.setArmed(ArmedAlarm(slot.epochDay, triggerMs))
         if (previous?.triggerAtMs != triggerMs) state.log("armed", "Next alarm ${slot.trigger.toLocalDateTime()} ($reason)")
         return slot
+    }
+
+    /**
+     * Sleep science notifications (caffeine cut-off, morning light nudge). Re-armed by every scheduleNext, so boot, time change
+     * and app update are covered by the same paths as the bedtime reminders. Wrapped so it can never affect the alarm itself.
+     */
+    private fun armSleepScience(s: AppSettings, isOverride: Boolean, epochDay: Long, bedtime: ZonedDateTime, now: ZonedDateTime, nowMs: Long) {
+        runCatching {
+            val cfg = s.sleep
+            val caffeineAt = CaffeineRules.cutOff(bedtime, cfg.safeCaffeineHours).toInstant().toEpochMilli()
+            if (cfg.caffeineReminder && !isOverride && caffeineAt > nowMs) {
+                armExact(AlarmKind.CAFFEINE, caffeineAt, epochDay, cfg.safeCaffeineHours)
+            } else {
+                cancel(AlarmKind.CAFFEINE)
+            }
+
+            val log = SleepLogStore.get(context)
+            val today = now.toLocalDate().toEpochDay()
+            val proved = state.ledger.value.firstOrNull { it.epochDay == today }?.dismissedAtMs
+            var nudgeAt: Long? = null
+            if (cfg.lightReminder && proved != null && !log.lightFor(today).started && today !in log.doneDays(nowMs)) {
+                var finished = log.current.finishedAt[today]
+                // The first re-arm after the record appears is "morning finished".
+                if (finished == null && nowMs - proved <= 3 * 3_600_000L) {
+                    finished = nowMs
+                    log.markFinished(today, nowMs)
+                }
+                nudgeAt = finished?.let { LightRules.nudgeAt(it) }
+            }
+            if (nudgeAt != null && nudgeAt > nowMs) armExact(AlarmKind.LIGHT_NUDGE, nudgeAt, today) else cancel(AlarmKind.LIGHT_NUDGE)
+        }
     }
 
     /** A real alarm clock: Doze-proof, never deferred, shows the alarm icon. */
