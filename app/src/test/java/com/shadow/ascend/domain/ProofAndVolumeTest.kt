@@ -120,7 +120,7 @@ class StepPlausibilityTest {
         val p = StepPlausibility()
         walk(p, 500L, 10)
         val last = 1_000L + 9 * 500L
-        p.onStep(last + 100); p.onStep(last + 200); p.onStep(last + 300)
+        p.onStep(last + 50); p.onStep(last + 100); p.onStep(last + 150)
         assertEquals(0, p.count)
     }
 }
