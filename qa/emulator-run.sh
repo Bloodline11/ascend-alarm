@@ -63,6 +63,18 @@ else
   say "RETRY instrumented suite (attempt 1 failed; see instrumented-attempt1.txt)"
   if attempt_suite; then say "PASS  instrumented suite (on retry)"; else say "FAIL  instrumented suite"; FAILED=1; fi
 fi
+# The central safety net (a missed Wake-Up Check brings the full alarm back) is proven repeatedly on API 29, not once.
+if [ "$API" = "29" ]; then
+  REPEAT_OK=1
+  for i in 1 2 3 4 5; do
+    if run_instr "repeat-softwake-$i" -e class "com.shadow.ascend.qa.SoftWakeFlowTest#proofOnTheSoftWakeSkipsTheQuizAndAMissedCheckBringsTheFullAlarm"; then
+      say "PASS  soft wake missed-check escalation, repeat $i of 5"
+    else
+      say "FAIL  soft wake missed-check escalation, repeat $i of 5"; REPEAT_OK=0; FAILED=1
+    fi
+  done
+  [ "$REPEAT_OK" = 1 ] && say "PASS  soft wake missed-check escalation 5/5 in a row"
+fi
 adb logcat -d -s AscendQA:I > "$OUT/qa-logcat.txt" 2>/dev/null || true
 
 # ---------------------------------------------------------------- out-of-process end to end

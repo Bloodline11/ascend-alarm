@@ -231,36 +231,41 @@ class RingService : Service() {
         stopOutputs()
         mode = Mode.CHECK
         modeKey = key
-        acquireWakeLock()
-        val cfg = c.settings.current.alarm
-        // Quiet first, so a re-ring does not blast him while he is already up. If the check is not answered
-        // within the quiet period it goes to full volume. The clock is the persisted start of the check, so a
-        // restarted service never gets a second quiet period. With the setting off it is full as before:
-        // the chosen alarm tone, clear from the start, full by 15 s.
-        RingController.beginTask(quietOnFirstStart = false, limitMs = cfg.taskLimitMs(heavy = true))
-        silentTicks = 0
-        val quietMs = WakeCheckRules.quietMs(cfg.quietWakeCheck, cfg.checkWindowSeconds)
-        checkLoudAt = session.phaseStartedAtMs + quietMs
-        checkIsQuiet = quietMs > 0 && System.currentTimeMillis() < checkLoudAt
-        player.start(
-            sources = Sounds.main(this, cfg, session.epochDay),
-            startVolume = if (checkIsQuiet) CHECK_QUIET_VOLUME else 0.6f,
-            endVolume = if (checkIsQuiet) CHECK_QUIET_VOLUME else 1f,
-            rampMillis = if (checkIsQuiet) 1_000L else 15_000L,
-            boostStream = true,
-            loudnessBoost = Tones.boostEnabled(cfg),
-            loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
-        )
-        vibrator.start(
-            if (cfg.vibration == VibrationPattern.OFF) VibrationPattern.PULSE else cfg.vibration,
-            if (checkIsQuiet) CHECK_QUIET_VIBRATION else 0.9f,
-        )
-        if (checkIsQuiet) c.state.log("player", "Wake-Up Check started quiet, full volume in ${(checkLoudAt - System.currentTimeMillis()) / 1000} s")
+        // The watchdog and the heartbeat start first and whatever happens below, so a failure starting the sound can never leave a check without its expiry.
+        handler.post(checkWatchdog)
+        handler.post(heartbeat)
+        try {
+            acquireWakeLock()
+            val cfg = c.settings.current.alarm
+            // Quiet first, so a re-ring does not blast him while he is already up. If the check is not answered
+            // within the quiet period it goes to full volume. The clock is the persisted start of the check, so a
+            // restarted service never gets a second quiet period. With the setting off it is full as before:
+            // the chosen alarm tone, clear from the start, full by 15 s.
+            RingController.beginTask(quietOnFirstStart = false, limitMs = cfg.taskLimitMs(heavy = true))
+            silentTicks = 0
+            val quietMs = WakeCheckRules.quietMs(cfg.quietWakeCheck, cfg.checkWindowSeconds)
+            checkLoudAt = session.phaseStartedAtMs + quietMs
+            checkIsQuiet = quietMs > 0 && System.currentTimeMillis() < checkLoudAt
+            player.start(
+                sources = Sounds.main(this, cfg, session.epochDay),
+                startVolume = if (checkIsQuiet) CHECK_QUIET_VOLUME else 0.6f,
+                endVolume = if (checkIsQuiet) CHECK_QUIET_VOLUME else 1f,
+                rampMillis = if (checkIsQuiet) 1_000L else 15_000L,
+                boostStream = true,
+                loudnessBoost = Tones.boostEnabled(cfg),
+                loopFromMs = Tones.chosen(cfg)?.loopFromMs ?: 0L,
+            )
+            vibrator.start(
+                if (cfg.vibration == VibrationPattern.OFF) VibrationPattern.PULSE else cfg.vibration,
+                if (checkIsQuiet) CHECK_QUIET_VIBRATION else 0.9f,
+            )
+            if (checkIsQuiet) c.state.log("player", "Wake-Up Check started quiet, full volume in ${(checkLoudAt - System.currentTimeMillis()) / 1000} s")
+        } catch (t: Throwable) {
+            c.state.log("error", "Wake-Up Check start threw ${t.javaClass.simpleName}: ${t.message}; the check still runs and expires")
+        }
         lastLaunchAt = 0L
         solveDucked = false
         handler.post(duckWatch)
-        handler.post(checkWatchdog)
-        handler.post(heartbeat)
         launchRingScreen()
     }
 
@@ -303,10 +308,20 @@ class RingService : Service() {
     private val checkWatchdog = object : Runnable {
         override fun run() {
             if (mode != Mode.CHECK) return
-            if (c.wakeFlow.wakeCheckExpired()) {
-                c.wakeFlow.missWakeCheck()
-                return
+            try {
+                if (c.wakeFlow.wakeCheckExpired()) {
+                    c.wakeFlow.missWakeCheck()
+                    return
+                }
+                tick()
+            } catch (t: Throwable) {
+                c.state.log("error", "Check watchdog tick threw ${t.javaClass.simpleName}: ${t.message}")
             }
+            // Always the next tick, whatever this one did: the expiry must never depend on a tick that worked.
+            if (mode == Mode.CHECK) handler.postDelayed(this, 1_000L)
+        }
+
+        private fun tick() {
             guardAudio {
                 c.state.session.value?.let {
                     c.state.log("player", "Check sound had stopped, restarting it")
@@ -324,7 +339,6 @@ class RingService : Service() {
                 launchRingScreen()
                 repostNotification()
             }
-            handler.postDelayed(this, 1_000L)
         }
     }
 

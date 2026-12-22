@@ -300,4 +300,50 @@ class SoftWakeEngineTest {
         val fresh = com.shadow.ascend.AppContainer(app)
         assertEquals(123_456L, fresh.state.shutdownMidMorningAtMs)
     }
+
+    // ------------------------------------------------------------- check expiry safety net
+
+    private fun activeCheck() {
+        softWakeProved()
+        c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
+        assertEquals(RingPhase.WAKE_CHECK_ACTIVE, c.state.session.value!!.phase)
+    }
+
+    @Test fun anActiveCheckIsBackedByAnExactExpiryAlarmThatNeedsNoService() {
+        onboard()
+        activeCheck()
+        assertTrue("the expiry alarm is armed independent of the ring service", c.scheduler.isArmed(AlarmKind.CHECK_EXPIRY))
+        // Fired early (window still open): nothing happens and it stays armed.
+        c.wakeFlow.onAlarmFired(AlarmKind.CHECK_EXPIRY, day, 0)
+        assertEquals(RingPhase.WAKE_CHECK_ACTIVE, c.state.session.value!!.phase)
+        assertTrue(c.scheduler.isArmed(AlarmKind.CHECK_EXPIRY))
+    }
+
+    @Test fun theExpiryAlarmBringsTheFullAlarmBackWhenTheServiceWatchdogNeverRan() {
+        onboard()
+        activeCheck()
+        // The window ran out long ago and nothing in the service noticed (the starved or dead watchdog case).
+        c.state.updateSession { it.copy(phaseStartedAtMs = System.currentTimeMillis() - 10 * 60_000L, checkShownAtMs = null) }
+        c.wakeFlow.onAlarmFired(AlarmKind.CHECK_EXPIRY, day, 0)
+        val s = c.state.session.value!!
+        assertEquals(RingPhase.RINGING, s.phase)
+        assertTrue(s.wakeCheckMissed)
+        assertFalse(c.scheduler.isArmed(AlarmKind.CHECK_EXPIRY))
+    }
+
+    @Test fun aRescueOrBootReconcileAlsoEscalatesAnExpiredCheck() {
+        onboard()
+        activeCheck()
+        c.state.updateSession { it.copy(phaseStartedAtMs = System.currentTimeMillis() - 10 * 60_000L, checkShownAtMs = null, heartbeatAtMs = System.currentTimeMillis()) }
+        c.wakeFlow.onAlarmFired(AlarmKind.RESCUE, day, 0)
+        assertEquals(RingPhase.RINGING, c.state.session.value!!.phase)
+    }
+
+    @Test fun passingTheCheckCancelsTheExpiryAlarm() {
+        onboard()
+        activeCheck()
+        shownAgo(30_000L)
+        assertTrue(c.wakeFlow.passWakeCheck(ProofType.STEPS))
+        assertFalse(c.scheduler.isArmed(AlarmKind.CHECK_EXPIRY))
+    }
 }

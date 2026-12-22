@@ -75,7 +75,9 @@ object Qa {
     fun diagnostics(): String {
         val s = c.state.session.value
         return "session=${s?.phase} seq=${s?.ringSeq} service=${RingController.service != null} " +
-            "interactive=${isInteractive()} keyguard=${isKeyguardLocked()} sdk=${Build.VERSION.SDK_INT}"
+            "interactive=${isInteractive()} keyguard=${isKeyguardLocked()} sdk=${Build.VERSION.SDK_INT}" +
+            (s?.let { " now=${System.currentTimeMillis()} phaseStarted=${it.phaseStartedAtMs} shownAt=${it.checkShownAtMs} heartbeat=${it.heartbeatAtMs}" } ?: "") +
+            "\nENGINE EVENT LOG (last 40):\n" + runCatching { c.state.recentLog(40).joinToString("\n") { e -> "  ${e.atMs} [${e.type}] ${e.message}" } }.getOrElse { "  unavailable: $it" }
     }
 
     val testMissions = listOf(MissionSpec(MissionType.MATH, MathDifficulty.EASY, count = 1))

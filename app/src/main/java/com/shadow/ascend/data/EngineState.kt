@@ -26,6 +26,9 @@ enum class AlarmKind(val requestCode: Int) {
 
     /** Sleep science: morning light nudge 20 min after the morning finished. Notification only. */
     LIGHT_NUDGE(111),
+
+    /** Exact alarm at the end of a Wake-Up Check response window: brings the full alarm back even if the ring service or screen is stuck. */
+    CHECK_EXPIRY(112),
 }
 
 @Serializable

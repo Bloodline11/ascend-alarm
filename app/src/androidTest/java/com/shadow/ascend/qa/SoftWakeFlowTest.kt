@@ -7,6 +7,7 @@ import com.shadow.ascend.data.AlarmKind
 import com.shadow.ascend.data.RingPhase
 import com.shadow.ascend.domain.AlarmConfig
 import com.shadow.ascend.domain.ProofType
+import com.shadow.ascend.domain.WakeCheckRules
 import com.shadow.ascend.domain.WakeOutcome
 import com.shadow.ascend.qa.Qa.c
 import com.shadow.ascend.qa.Qa.device
@@ -70,7 +71,9 @@ class SoftWakeFlowTest {
         c.wakeFlow.onAlarmFired(AlarmKind.WAKE_CHECK, day, 0)
         Qa.waitUntil(15_000, "check active") { Qa.phase() == RingPhase.WAKE_CHECK_ACTIVE }
         Qa.waitUntil(15_000, "check screen") { device.hasObject(By.pkg(pkg).text("Still up?")) }
-        Qa.waitUntil(60_000, "missed check escalates to the full alarm") { Qa.phase() == RingPhase.RINGING }
+        // The window counts from when the screen showed (just now) and the exact expiry alarm trails it by a second: window + margin, computed from the settings.
+        val windowMs = c.settings.current.alarm.checkWindowSeconds * 1000L
+        Qa.waitUntil(windowMs + WakeCheckRules.SHOW_GRACE_MS + 25_000L, "missed check escalates to the full alarm") { Qa.phase() == RingPhase.RINGING }
         assertTrue(c.state.session.value!!.wakeCheckMissed)
         Qa.assertRinging(expectLocked = false, label = "escalation")
         Qa.screenshot("32_escalated_full_alarm")

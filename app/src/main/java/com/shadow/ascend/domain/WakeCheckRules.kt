@@ -35,6 +35,11 @@ object WakeCheckRules {
     fun deadlineMs(s: RingSession, windowSeconds: Int): Long =
         (s.checkShownAtMs ?: (s.phaseStartedAtMs + SHOW_GRACE_MS)) + windowSeconds.coerceIn(30, 300) * 1000L
 
+    /** When the independent exact alarm for a check fires: just after [deadlineMs], so the in-service watchdog normally wins. */
+    fun expiryAlarmAtMs(s: RingSession, windowSeconds: Int): Long = deadlineMs(s, windowSeconds) + EXPIRY_ALARM_SLACK_MS
+
+    const val EXPIRY_ALARM_SLACK_MS = 1_000L
+
     /** Minutes from finishing the mission (checksPassed = 0) or passing a check until the next check. */
     fun gapMinutes(checksPassed: Int, firstAtMinutes: Int, spacingMinutes: Int = LATER_GAP_MINUTES): Int =
         if (checksPassed == 0) firstAtMinutes else spacingMinutes

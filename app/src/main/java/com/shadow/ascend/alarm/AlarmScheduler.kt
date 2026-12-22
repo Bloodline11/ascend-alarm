@@ -144,6 +144,9 @@ class AlarmScheduler(
         if (!isArmed(kind)) state.log("error", "$kind was not registered with the system")
     }
 
+    /** The hidden exact alarm that ends a Wake-Up Check's response window, independent of the service and the screen. */
+    fun armCheckExpiry(atMs: Long, epochDay: Long) = armExact(AlarmKind.CHECK_EXPIRY, atMs, epochDay)
+
     /** Public so a test alarm can add its independent second alarm. */
     fun armBackup(kind: AlarmKind, atMs: Long, epochDay: Long) = armExact(kind, atMs, epochDay)
 

@@ -70,6 +70,7 @@ class WakeFlow(
                 }
             }
             AlarmKind.RESCUE -> reconcile("rescue")
+            AlarmKind.CHECK_EXPIRY -> checkExpiryFired()
             AlarmKind.BEDTIME_1, AlarmKind.BEDTIME_2 -> showBedtime(lead)
             AlarmKind.CAFFEINE -> SleepNotifier.caffeine(context, settings.current, lead)
             AlarmKind.LIGHT_NUDGE -> SleepNotifier.lightNudge(context, settings.current, epochDay)
@@ -210,7 +211,22 @@ class WakeFlow(
             s.copy(phase = RingPhase.WAKE_CHECK_ACTIVE, phaseStartedAtMs = now(), heartbeatAtMs = now(), nextAtMs = null, checkShownAtMs = null),
         )
         scheduler.armRescue(s.epochDay)
+        val active = state.session.value ?: s
+        scheduler.armCheckExpiry(WakeCheckRules.expiryAlarmAtMs(active.copy(phaseStartedAtMs = active.phaseStartedAtMs, checkShownAtMs = null), settings.current.alarm.checkWindowSeconds), s.epochDay)
         RingController.sync(context)
+    }
+
+    /** The exact expiry alarm: missed if the window has run out (whatever the service or screen are doing), else re-armed. */
+    @Synchronized
+    private fun checkExpiryFired() {
+        val s = state.session.value ?: return
+        if (s.phase != RingPhase.WAKE_CHECK_ACTIVE) return
+        if (wakeCheckExpired()) {
+            state.log("wake_check", "Wake-Up Check window ran out (expiry alarm)")
+            missWakeCheck()
+        } else {
+            scheduler.armCheckExpiry(WakeCheckRules.expiryAlarmAtMs(s, settings.current.alarm.checkWindowSeconds), s.epochDay)
+        }
     }
 
     /** "Test alarm in 2 min" from the reliability screen. Full ring and mission, no outcome. */
@@ -304,6 +320,7 @@ class WakeFlow(
 
     private fun enterRinging(s: RingSession, missedCheck: Boolean) {
         val n = now()
+        scheduler.cancel(AlarmKind.CHECK_EXPIRY)
         state.setSession(
             s.copy(
                 phase = RingPhase.RINGING,
@@ -365,7 +382,9 @@ class WakeFlow(
     fun markCheckShown() {
         val s = state.session.value ?: return
         if ((s.phase != RingPhase.WAKE_CHECK_ACTIVE && s.phase != RingPhase.PRE_RINGING) || s.checkShownAtMs != null) return
-        state.setSession(s.copy(checkShownAtMs = now()))
+        val shown = s.copy(checkShownAtMs = now())
+        state.setSession(shown)
+        scheduler.armCheckExpiry(WakeCheckRules.expiryAlarmAtMs(shown, settings.current.alarm.checkWindowSeconds), s.epochDay)
     }
 
     /**
@@ -382,6 +401,7 @@ class WakeFlow(
             state.log("wake_check", "Wake-Up Check answer rejected: under ${minMs / 1000} s on screen")
             return false
         }
+        scheduler.cancel(AlarmKind.CHECK_EXPIRY)
         val passed = s.wakeChecksPassed + 1
         val cfg = settings.current.alarm
         val total = if (s.checkTimes.isNotEmpty()) s.checkTimes.size else cfg.safeWakeChecks
@@ -454,6 +474,7 @@ class WakeFlow(
     ) {
         scheduler.cancel(AlarmKind.SNOOZE)
         scheduler.cancel(AlarmKind.WAKE_CHECK)
+        scheduler.cancel(AlarmKind.CHECK_EXPIRY)
         scheduler.cancel(AlarmKind.RESCUE)
         state.setSession(null)
         state.shutdownMidMorningAtMs = 0L
@@ -518,6 +539,10 @@ class WakeFlow(
         if (s != null) {
             when (s.phase) {
                 RingPhase.PRE_RINGING -> if (boot || n - s.phaseStartedAtMs > PRE_STALE_MS) preAlarmEnded("stale after $source")
+                RingPhase.WAKE_CHECK_ACTIVE.takeIf { wakeCheckExpired() } -> {
+                    state.log("wake_check", "Wake-Up Check window ran out (found by $source)")
+                    missWakeCheck()
+                }
                 RingPhase.RINGING, RingPhase.WAKE_CHECK_ACTIVE -> {
                     val action = if (boot && !RingController.isServiceRunning && !s.isTest) {
                         RecoveryPolicy.forUnfinished(n, maxOf(s.heartbeatAtMs, s.phaseStartedAtMs))
