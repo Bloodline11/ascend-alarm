@@ -61,6 +61,8 @@ object Qa {
         }
     }
 
+    fun silent(): Boolean = RingController.service?.isSounding != true
+
     fun waitUntil(timeoutMs: Long, what: String, condition: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < end) {

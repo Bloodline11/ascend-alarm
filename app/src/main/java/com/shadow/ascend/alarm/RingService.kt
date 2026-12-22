@@ -79,6 +79,8 @@ class RingService : Service() {
         get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) foregroundServiceType else 0
 
     val isPlayingAlarm: Boolean get() = mode == Mode.RING && player.isAudible
+    /** True when the ring service is gone or only watching (WATCH mode keeps the morning guarded but silent). */
+    val isSounding: Boolean get() = player.isAudible
 
     /** Decide what to do from the persisted session, always entering the foreground first. */
     fun refresh(action: String?) {

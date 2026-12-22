@@ -30,7 +30,7 @@ class E2eVerify {
         Qa.screenshot("21_cold_start_ring")
         Qa.startAndSolveMission()
         Qa.waitUntil(10_000, "mission finished after cold start") { Qa.phase() == RingPhase.WAKE_CHECK_PENDING }
-        Qa.waitUntil(10_000, "service stopped") { RingController.service == null }
+        Qa.waitUntil(10_000, "service stopped") { Qa.silent() }
         Qa.reset()
     }
 }

@@ -80,7 +80,7 @@ class RingFlowTest {
         Qa.solveOneMathProblem()
 
         Qa.waitUntil(10_000, "mission done -> Wake-Up Check pending") { Qa.phase() == RingPhase.WAKE_CHECK_PENDING }
-        Qa.waitUntil(10_000, "ringing stopped") { RingController.service == null }
+        Qa.waitUntil(10_000, "ringing stopped (silent)") { Qa.silent() }
         val pending = c.state.session.value!!
         assertEquals("Wake-Up Check armed as an alarm clock", pending.nextAtMs, Qa.alarmManager.nextAlarmClock?.triggerTime)
         Qa.screenshot("03_morning")
@@ -130,7 +130,7 @@ class RingFlowTest {
         // Snooze mission: three easy sums.
         repeat(3) { Qa.solveOneMathProblem() }
         Qa.waitUntil(10_000, "snoozed") { Qa.phase() == RingPhase.SNOOZED }
-        Qa.waitUntil(10_000, "silent while snoozed") { RingController.service == null }
+        Qa.waitUntil(10_000, "silent while snoozed") { Qa.silent() }
         val s = c.state.session.value!!
         assertEquals(1, s.snoozesUsed)
         assertEquals("snooze armed as the next alarm clock", s.nextAtMs, Qa.alarmManager.nextAlarmClock?.triggerTime)
