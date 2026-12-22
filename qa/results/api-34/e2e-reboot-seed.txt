@@ -15,7 +15,7 @@ INSTRUMENTATION_STATUS: test=ringingMorningBeforeReboot
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 1.694
+Time: 2.199
 
 OK (1 test)
 

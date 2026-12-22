@@ -5,4 +5,4 @@
       KeyguardStateMonitor
     mKeyguardDrawComplete=true mWindowManagerDrawComplete=true
     mShowingDream=false mDreamingLockscreen=false mDreamingSleepToken=null
-    mStatusBar=Window{96554b1 u0 StatusBar} isStatusBarKeyguard=false
+    mStatusBar=Window{85192ec u0 StatusBar} isStatusBarKeyguard=false

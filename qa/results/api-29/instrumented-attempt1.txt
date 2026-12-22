@@ -304,7 +304,7 @@ INSTRUMENTATION_STATUS: test=anUnansweredSoftWakeLeavesTheMainAlarmAndQuizUntouc
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 149.56
+Time: 139.908
 There were 3 failures:
 1) ringOverLockScreenBackDoesNotStopMissionDoesThenWakeCheckReRings(com.shadow.ascend.qa.RingFlowTest)
 java.lang.AssertionError: Timed out after 10000ms waiting for: ringing stopped. session=WAKE_CHECK_PENDING seq=1 service=true interactive=true keyguard=true sdk=29

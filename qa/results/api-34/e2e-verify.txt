@@ -26,7 +26,7 @@ INSTRUMENTATION_STATUS: test=morningSurvivesProcessDeathAndCanBeFinished
 INSTRUMENTATION_STATUS_CODE: -2
 INSTRUMENTATION_RESULT: stream=
 
-Time: 13.589
+Time: 14.636
 There was 1 failure:
 1) morningSurvivesProcessDeathAndCanBeFinished(com.shadow.ascend.e2e.E2eVerify)
 java.lang.AssertionError: Timed out after 10000ms waiting for: service stopped. session=WAKE_CHECK_PENDING seq=1 service=true interactive=true keyguard=true sdk=34
