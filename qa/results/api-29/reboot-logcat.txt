@@ -1,12 +1,11 @@
-12-22 17:27:14.068  1901  1975 W PackageParser: Unknown element under <manifest>: queries at /data/app/com.shadow.ascend.test--Mvu66_6pOdNiWmEevbIjA==/base.apk Binary XML file line #19
-12-22 17:27:14.068  1901  1975 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test--Mvu66_6pOdNiWmEevbIjA==/base.apk Binary XML file line #36
-12-22 17:27:14.068  1901  1975 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test--Mvu66_6pOdNiWmEevbIjA==/base.apk Binary XML file line #44
-12-22 17:27:14.068  1901  1975 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test--Mvu66_6pOdNiWmEevbIjA==/base.apk Binary XML file line #52
-12-22 17:27:17.052  1901  1928 I ActivityManager: Start proc 2557:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.SystemEventReceiver}
-12-22 17:27:17.098  2557  2557 W ContextImpl: Failed to ensure /data/user/0/com.shadow.ascend/cache: mkdir failed: ENOENT (No such file or directory)
-12-22 17:27:17.501  1901  2162 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/2557 clientId=android.media.AudioManager@29d1d1acom.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda1@7df804b callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
-12-22 17:27:17.575  1901  1917 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-22 17:27:17.575  1901  1917 W ActivityTaskManager: Background activity start for com.shadow.ascend allowed because SYSTEM_ALERT_WINDOW permission is granted.
-12-22 17:27:17.670  1901  2590 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-22 17:27:17.830  2557  2557 W RenderThread: type=1400 audit(0.0:10): avc: denied { write } for name="property_service" dev="tmpfs" ino=264 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
-12-22 17:27:18.664  1901  1926 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s76ms
+12-22 18:01:11.186  1906  1979 W PackageParser: Unknown element under <manifest>: queries at /data/app/com.shadow.ascend.test-L5nm84ej0cxXNhxmy1Pszg==/base.apk Binary XML file line #19
+12-22 18:01:11.186  1906  1979 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-L5nm84ej0cxXNhxmy1Pszg==/base.apk Binary XML file line #36
+12-22 18:01:11.186  1906  1979 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-L5nm84ej0cxXNhxmy1Pszg==/base.apk Binary XML file line #44
+12-22 18:01:11.186  1906  1979 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-L5nm84ej0cxXNhxmy1Pszg==/base.apk Binary XML file line #52
+12-22 18:01:15.042  1906  1937 I ActivityManager: Start proc 2606:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.SystemEventReceiver}
+12-22 18:01:15.127  2606  2606 W ContextImpl: Failed to ensure /data/user/0/com.shadow.ascend/cache: mkdir failed: ENOENT (No such file or directory)
+12-22 18:01:15.710  1906  1921 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/2606 clientId=android.media.AudioManager@36e71a7com.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda1@ad17654 callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
+12-22 18:01:15.777  1906  2463 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-22 18:01:15.815  1906  1921 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-22 18:01:15.850  2606  2606 W RenderThread: type=1400 audit(0.0:9): avc: denied { write } for name="property_service" dev="tmpfs" ino=264 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
+12-22 18:01:17.363  1906  1935 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s519ms

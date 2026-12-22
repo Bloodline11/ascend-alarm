@@ -10,32 +10,14 @@ INSTRUMENTATION_STATUS: class=com.shadow.ascend.e2e.E2eVerify
 INSTRUMENTATION_STATUS: current=1
 INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
 INSTRUMENTATION_STATUS: numtests=1
-INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Timed out after 10000ms waiting for: service stopped. session=WAKE_CHECK_PENDING seq=1 service=true interactive=true keyguard=true sdk=29
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
-	at com.shadow.ascend.e2e.E2eVerify.morningSurvivesProcessDeathAndCanBeFinished(E2eVerify.kt:33)
-
-INSTRUMENTATION_STATUS: stream=
-Error in morningSurvivesProcessDeathAndCanBeFinished(com.shadow.ascend.e2e.E2eVerify):
-java.lang.AssertionError: Timed out after 10000ms waiting for: service stopped. session=WAKE_CHECK_PENDING seq=1 service=true interactive=true keyguard=true sdk=29
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
-	at com.shadow.ascend.e2e.E2eVerify.morningSurvivesProcessDeathAndCanBeFinished(E2eVerify.kt:33)
-
+INSTRUMENTATION_STATUS: stream=.
 INSTRUMENTATION_STATUS: test=morningSurvivesProcessDeathAndCanBeFinished
-INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 13.869
-There was 1 failure:
-1) morningSurvivesProcessDeathAndCanBeFinished(com.shadow.ascend.e2e.E2eVerify)
-java.lang.AssertionError: Timed out after 10000ms waiting for: service stopped. session=WAKE_CHECK_PENDING seq=1 service=true interactive=true keyguard=true sdk=29
-	at org.junit.Assert.fail(Assert.java:89)
-	at com.shadow.ascend.qa.Qa.waitUntil(Qa.kt:70)
-	at com.shadow.ascend.e2e.E2eVerify.morningSurvivesProcessDeathAndCanBeFinished(E2eVerify.kt:33)
+Time: 4.711
 
-FAILURES!!!
-Tests run: 1,  Failures: 1
+OK (1 test)
 
 
 INSTRUMENTATION_CODE: -1
