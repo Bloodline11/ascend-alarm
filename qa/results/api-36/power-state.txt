@@ -1,2 +1,2 @@
   mWakefulness=Awake
-Display Power: com.android.server.power.PowerManagerService$1@47e8dfe
+Display Power: com.android.server.power.PowerManagerService$1@3a100e8
