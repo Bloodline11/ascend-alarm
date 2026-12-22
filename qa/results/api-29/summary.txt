@@ -1,39 +1,52 @@
 [29] INFO  default USE_FULL_SCREEN_INTENT appop: 
 [29] INFO  default exact alarm: 
 [29] INFO  lock:  pin set
-OK (17 tests)
-[29] PASS  instrumented suite
+FAILURES!!!
+Tests run: 19,  Failures: 3
+[29] RETRY instrumented suite (attempt 1 failed; see instrumented-attempt1.txt)
+FAILURES!!!
+Tests run: 19,  Failures: 2
+[29] FAIL  instrumented suite
 OK (1 test)
-[29] INFO  e2e alarm saved for 11:05:00 UTC (not armed); app force-stopped by am instrument
+[29] INFO  e2e alarm saved for 17:13:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [29] PASS  deep Doze, screen off
 Broadcast completed: result=0
 [29] PASS  boot-style cold start armed an alarm clock
 [29] PASS  still in deep Doze after arming
 [29] PASS  process not running before the alarm (cold start at ring time)
-[29] INFO  waiting up to 242s for the real alarm
+[29] INFO  waiting up to 284s for the real alarm
 [29] PASS  real alarm: ring service foreground (Doze, locked, cold process)
 [29] INFO  service seen 0s after the scheduled time
 [29] PASS  real alarm: alarm-stream audio playing
 [29] PASS  real alarm: ring screen has focus over the lock screen
 [29] PASS  real alarm: screen turned on
-[29] INFO  killing pid 7875 with SIGKILL
-kill: unknown pid '7875'
+[29] INFO  killing pid 8366 with SIGKILL
+kill: unknown pid '8366'
 [29] INFO  run-as kill refused on this API; killing as root
 [29] PASS  process actually died
 [29] PASS  after kill -9: ring service back in the foreground
 [29] INFO  ring back 0s after the kill
 [29] PASS  after kill -9: alarm audio back
 [29] PASS  after kill -9: ring screen back
+FAILURES!!!
+Tests run: 1,  Failures: 1
+[29] FAIL  e2e verify
 OK (1 test)
-[29] PASS  cold start keeps the morning; mission finishes it
+[29] INFO  ring service not up before reboot (session is persisted anyway)
+[29] INFO  adb reboot while ringing
+[29] INFO  booted; PIN still set, no unlock yet
+[29] PASS  after adb reboot: ring service resumed before unlock
+[29] PASS  after reboot: alarm audio playing
+[29] PASS  after reboot: ring screen over the lock screen
 api29_01_ringing_lockscreen.png
 api29_02_mission.png
-api29_03_morning.png
-api29_04_wake_check.png
-api29_05_rering_after_missed_check.png
-api29_06_ringing_after_snooze.png
 api29_20_e2e_real_alarm_doze_locked.png
 api29_21_cold_start_ring.png
 api29_22_after_kill9.png
-[29] RESULT GREEN
+api29_30_before_reboot.png
+api29_30_soft_wake.png
+api29_31_after_reboot.png
+api29_31_soft_wake_proof.png
+api29_32_escalated_full_alarm.png
+[29] RESULT RED

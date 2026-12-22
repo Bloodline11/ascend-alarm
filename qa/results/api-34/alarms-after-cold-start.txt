@@ -1,80 +1,80 @@
-      whenElapsed=+2m1s12ms maxWhenElapsed=+5m46s12ms
-      operation=PendingIntent{6104eb3: PendingIntentRecord{e5e3c70 com.google.android.gms/com.google.android.gms.icing startService}}
-    RTC_WAKEUP #11: Alarm{32a0be9 type 0 origWhen 1796814420000 whenElapsed 411210 com.shadow.ascend}
+      whenElapsed=+2m52s241ms maxWhenElapsed=+3m14s741ms
+      operation=PendingIntent{37afdf0: PendingIntentRecord{c5d6f69 com.google.android.gms/com.google.android.gms.location_base broadcastIntent}}
+    RTC_WAKEUP #12: Alarm{ff09dee type 0 origWhen 1797959520000 whenElapsed 449986 com.shadow.ascend}
       tag=*walarm*:com.shadow.ascend.action.ALARM
-      type=RTC_WAKEUP origWhen=2026-12-09 11:07:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
-      policyWhenElapsed: requester=+3m6s46ms app_standby=-3s38ms device_idle=-3s38ms battery_saver=-- tare=-3s38ms
-      whenElapsed=+3m6s46ms maxWhenElapsed=+3m6s46ms
+      type=RTC_WAKEUP origWhen=2026-12-22 17:12:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+      policyWhenElapsed: requester=+3m31s117ms app_standby=-3s40ms device_idle=-3s40ms battery_saver=-- tare=-3s40ms
+      whenElapsed=+3m31s117ms maxWhenElapsed=+3m31s117ms
       Alarm clock:
-        triggerTime=2026-12-09 11:07:00.000
-        showIntent=PendingIntent{7be406e: PendingIntentRecord{6b7230f com.shadow.ascend startActivity}}
-      operation=PendingIntent{542af9c: PendingIntentRecord{d8e7da5 com.shadow.ascend broadcastIntent}}
+        triggerTime=2026-12-22 17:12:00.000
+        showIntent=PendingIntent{da5f28f: PendingIntentRecord{92a091c com.shadow.ascend startActivity}}
+      operation=PendingIntent{d549925: PendingIntentRecord{b4caafa com.shadow.ascend broadcastIntent}}
       idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
-    RTC_WAKEUP #12: Alarm{291f57a type 0 origWhen 1796814465000 whenElapsed 456210 com.shadow.ascend}
+    RTC_WAKEUP #13: Alarm{31928ab type 0 origWhen 1797959565000 whenElapsed 494986 com.shadow.ascend}
       tag=*walarm*:com.shadow.ascend.action.ALARM
-      type=RTC_WAKEUP origWhen=2026-12-09 11:07:45.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
-      policyWhenElapsed: requester=+3m51s46ms app_standby=-3s37ms device_idle=-3s37ms battery_saver=-3s37ms tare=-3s37ms
-      whenElapsed=+3m51s46ms maxWhenElapsed=+3m51s46ms
-      operation=PendingIntent{74ce12b: PendingIntentRecord{a992988 com.shadow.ascend broadcastIntent}}
+      type=RTC_WAKEUP origWhen=2026-12-22 17:12:45.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x5
+      policyWhenElapsed: requester=+4m16s117ms app_standby=-3s39ms device_idle=-3s39ms battery_saver=-3s39ms tare=-3s39ms
+      whenElapsed=+4m16s117ms maxWhenElapsed=+4m16s117ms
+      operation=PendingIntent{b5c9b08: PendingIntentRecord{ddaa2a1 com.shadow.ascend broadcastIntent}}
       idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
-    ELAPSED #13: Alarm{50e4f21 type 3 origWhen 566397 whenElapsed 566397 com.google.android.gms}
-      tag=*alarm*:com.google.android.location.ALARM_WAKEUP_SENSOR_COLLECTOR
-      type=ELAPSED origWhen=+5m41s233ms window=+6m0s132ms repeatInterval=0 count=0 flags=0x0
-      policyWhenElapsed: requester=+5m41s233ms app_standby=-6s506ms device_idle=+41s911ms battery_saver=-2m18s944ms tare=-2m18s944ms
-      whenElapsed=+5m41s233ms maxWhenElapsed=+11m41s365ms
-      operation=PendingIntent{7b9ef46: PendingIntentRecord{7366507 com.google.android.gms/com.google.android.gms.location_base broadcastIntent}}
-    ELAPSED_WAKEUP #14: Alarm{f5b5634 type 2 origWhen 626185 whenElapsed 626185 android}
+    ELAPSED_WAKEUP #14: Alarm{d2a7cc6 type 2 origWhen 626409 whenElapsed 626409 android}
+      tag=*walarm*:DeviceIdleController.motion
+      type=ELAPSED_WAKEUP origWhen=+6m27s540ms window=+1m0s0ms repeatInterval=0 count=0 flags=0x8
+      policyWhenElapsed: requester=+6m27s540ms app_standby=-6s569ms device_idle=-3s40ms battery_saver=-- tare=-3m32s460ms
+      whenElapsed=+6m27s540ms maxWhenElapsed=+7m27s540ms
+      listener=android.app.AlarmManager$ListenerWrapper@43fa487
+    ELAPSED_WAKEUP #15: Alarm{aa45fb4 type 2 origWhen 795816 whenElapsed 795816 com.google.android.gms}
 --
     idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=302, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
   
-  Next wake from idle: Alarm{32a0be9 type 0 origWhen 1796814420000 whenElapsed 411210 com.shadow.ascend}
+  Next wake from idle: Alarm{ff09dee type 0 origWhen 1797959520000 whenElapsed 449986 com.shadow.ascend}
     tag=*walarm*:com.shadow.ascend.action.ALARM
-    type=RTC_WAKEUP origWhen=2026-12-09 11:07:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
-    policyWhenElapsed: requester=+3m6s46ms app_standby=-3s38ms device_idle=-3s38ms battery_saver=-- tare=-3s38ms
-    whenElapsed=+3m6s46ms maxWhenElapsed=+3m6s46ms
+    type=RTC_WAKEUP origWhen=2026-12-22 17:12:00.000 window=0 exactAllowReason=policy_permission repeatInterval=0 count=0 flags=0x3
+    policyWhenElapsed: requester=+3m31s117ms app_standby=-3s40ms device_idle=-3s40ms battery_saver=-- tare=-3s40ms
+    whenElapsed=+3m31s117ms maxWhenElapsed=+3m31s117ms
     Alarm clock:
-      triggerTime=2026-12-09 11:07:00.000
-      showIntent=PendingIntent{7be406e: PendingIntentRecord{6b7230f com.shadow.ascend startActivity}}
-    operation=PendingIntent{542af9c: PendingIntentRecord{d8e7da5 com.shadow.ascend broadcastIntent}}
+      triggerTime=2026-12-22 17:12:00.000
+      showIntent=PendingIntent{da5f28f: PendingIntentRecord{92a091c com.shadow.ascend startActivity}}
+    operation=PendingIntent{d549925: PendingIntentRecord{b4caafa com.shadow.ascend broadcastIntent}}
     idle-options=Bundle[{android.pendingIntent.backgroundActivityAllowed=false, android:broadcast.temporaryAppAllowlistReasonCode=301, android:broadcast.temporaryAppAllowlistDuration=10000, android:broadcast.temporaryAppAllowlistReason=, android:broadcast.temporaryAppAllowlistType=0, android:broadcast.flags=8}]
   
   Past-due non-wakeup alarms: (none)
     Number of delayed alarms: 0, total delay time: 0
-    Max delay time: 0, max non-interactive time: +973ms
+    Max delay time: 0, max non-interactive time: +11s488ms
   
   Broadcast ref count: 0
   PendingIntent send count: 22
 --
-      #1: Reason=alarm_cancelled elapsed=-7s965ms rtc=2026-12-09 11:03:45.990
+      #1: Reason=alarm_cancelled elapsed=-8s117ms rtc=2026-12-22 17:08:20.766
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m51s46ms app_standby=-7s993ms device_idle=-- battery_saver=-7s993ms tare=-7s993ms
-      #2: Reason=alarm_cancelled elapsed=-7s966ms rtc=2026-12-09 11:03:45.988
+          policyWhenElapsed: requester=+1d13h52m16s117ms app_standby=-10s599ms device_idle=-- battery_saver=-10s599ms tare=-10s599ms
+      #2: Reason=alarm_cancelled elapsed=-8s122ms rtc=2026-12-22 17:08:20.761
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m6s45ms app_standby=-7s994ms device_idle=-- battery_saver=-- tare=-7s994ms
-      #3: Reason=alarm_cancelled elapsed=-8s15ms rtc=2026-12-09 11:03:45.939
+          policyWhenElapsed: requester=+4m51s303ms app_standby=-8s686ms device_idle=-- battery_saver=-- tare=-8s686ms
+      #3: Reason=alarm_cancelled elapsed=-8s122ms rtc=2026-12-22 17:08:20.760
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m51s46ms app_standby=-8s30ms device_idle=-- battery_saver=-8s30ms tare=-8s30ms
-      #4: Reason=alarm_cancelled elapsed=-8s18ms rtc=2026-12-09 11:03:45.936
+          policyWhenElapsed: requester=+1d13h36m31s118ms app_standby=-10s591ms device_idle=-- battery_saver=-10s591ms tare=-10s591ms
+      #4: Reason=alarm_cancelled elapsed=-8s123ms rtc=2026-12-22 17:08:20.760
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m6s46ms app_standby=-8s32ms device_idle=-- battery_saver=-- tare=-8s32ms
-      #5: Reason=alarm_cancelled elapsed=-8s76ms rtc=2026-12-09 11:03:45.879
+          policyWhenElapsed: requester=+1d13h51m31s118ms app_standby=-10s602ms device_idle=-- battery_saver=-- tare=-10s602ms
+      #5: Reason=alarm_cancelled elapsed=-8s683ms rtc=2026-12-22 17:08:20.199
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m51s46ms app_standby=-8s96ms device_idle=-- battery_saver=-8s96ms tare=-8s96ms
-      #6: Reason=alarm_cancelled elapsed=-8s78ms rtc=2026-12-09 11:03:45.876
+          policyWhenElapsed: requester=+1m49s534ms app_standby=-10s466ms device_idle=-- battery_saver=-10s466ms tare=-10s466ms
+      #6: Reason=alarm_cancelled elapsed=-10s932ms rtc=2026-12-22 17:08:17.950
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m6s45ms app_standby=-8s99ms device_idle=-- battery_saver=-- tare=-8s99ms
-      #7: Reason=alarm_cancelled elapsed=-8s116ms rtc=2026-12-09 11:03:45.839
+          policyWhenElapsed: requester=+1d13h52m16s118ms app_standby=-11s24ms device_idle=-- battery_saver=-11s24ms tare=-11s24ms
+      #7: Reason=alarm_cancelled elapsed=-10s935ms rtc=2026-12-22 17:08:17.948
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m51s46ms app_standby=-8s132ms device_idle=-- battery_saver=-8s132ms tare=-8s132ms
-      #8: Reason=alarm_cancelled elapsed=-8s118ms rtc=2026-12-09 11:03:45.836
+          policyWhenElapsed: requester=+1d13h36m31s118ms app_standby=-11s3ms device_idle=-- battery_saver=-11s3ms tare=-11s3ms
+      #8: Reason=alarm_cancelled elapsed=-10s937ms rtc=2026-12-22 17:08:17.946
         Snapshot:
           type=RTC_WAKEUP tag=*walarm*:com.shadow.ascend.action.ALARM 
-          policyWhenElapsed: requester=+19h56m6s46ms app_standby=-8s133ms device_idle=-- battery_saver=-- tare=-8s133ms
-      #9: Reason=alarm_cancelled elapsed=-8s165ms rtc=2026-12-09 11:03:45.789
+          policyWhenElapsed: requester=+1d13h51m31s118ms app_standby=-11s25ms device_idle=-- battery_saver=-- tare=-11s25ms
+      #9: Reason=alarm_cancelled elapsed=-11s75ms rtc=2026-12-22 17:08:17.808
