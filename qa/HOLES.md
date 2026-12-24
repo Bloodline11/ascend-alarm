@@ -8,12 +8,12 @@ Tests: `U` = unit test (JVM), `I` = instrumented test on the emulator, `E` = out
 
 | # | Scenario | Status | How | Test |
 |---|----------|--------|-----|------|
-| 1 | Two maths sums passed in 10 s while groggy | closed | Maths no longer passes a check or the soft wake. Proof is a scan of the registered code, or 30 plausible steps then a random 6 character code. | U `ProofPolicyTest`, `SoftWakeEngineTest` |
-| 2 | Proof finished faster than a human could | closed | Engine minimums: scan 6 s, steps 12 s, typing only 20 s, a typed code not before 2 s. Counted from the screen showing, and again from Start in the UI. | U `aCheckNeedsTheHumanMinimum...`, I `RingFlowTest` |
-| 3 | Shaking the phone to fake steps | mitigated | `StepPlausibility`: gaps under 285 ms are rejected, three in a run reset it, a pause over 2.5 s restarts it, and the whole run must average 1 to 3 steps a second. A determined hand swinging the phone at walking cadence for 12 s is not stopped (no on-body sensor). | U `StepPlausibilityTest` |
-| 4 | Scanning a code that sits next to the bed | mitigated | Only guidance: register a code in another room. The 6 s minimum and the alternating steps proof limit it. The phone cannot tell where the code is. | U `ProofPolicyTest` |
-| 5 | Typing the code half asleep (typing only fallback) | mitigated | Only used when there is no camera and no step sensor. Three fresh random codes, 20 s minimum, flagged red in Reliability. | U `ProofRules` tests |
-| 6 | Proof type becoming muscle memory | closed | Auto mode alternates scan, steps, scan. Codes are random every time. | U `autoRotatesScanStepsScan` |
+| 1 | Two maths sums passed in 10 s while groggy | closed | Maths no longer passes a check or the soft wake. Proof is a scan of the registered code, else three random 8 character typed codes. No step proof. | U `ProofPolicyTest`, `SoftWakeEngineTest` |
+| 2 | Proof finished faster than a human could | closed | Engine minimums: scan 6 s, typed codes 20 s, a typed code not before 2 s. Counted from the screen showing, and again from Start in the UI. | U `aCheckNeedsTheHumanMinimum...`, I `RingFlowTest` |
+| 3 | Shaking the phone to fake steps | closed | No awake proof uses steps any more (the Steps quiz mission keeps its own plausibility filter). | U `noProofEverResolvesToSteps` |
+| 4 | Scanning a code that sits next to the bed | mitigated | Only guidance: register a code in another room. The 6 s minimum limits it. The phone cannot tell where the code is. | U `ProofPolicyTest` |
+| 5 | Typing the code half asleep (typing only fallback) | mitigated | Only used when no code can be scanned. Three fresh random 8 character codes, never repeating the last, 20 s minimum, flagged red in Reliability. | U `ProofRules` tests |
+| 6 | Proof becoming muscle memory | closed | Codes are random every time and never copy the previous one. | U `aNewCodeNeverCopiesThePreviousOne...` |
 | 7 | A failed or incomplete challenge passing silently | closed | `passWakeCheck` and `passPreAlarm` need a proof type, the right minimum time and an active check. No no-argument path exists. An expired window escalates. | U `SoftWakeEngineTest` |
 | 8 | Time based bypass of a check | closed | None exists. A check only falls back to another proof type when the sensor or permission is genuinely unavailable. | U `ProofPolicyTest` |
 | 9 | The 3 minute maths escape of the main quiz | mitigated | Kept on purpose (lost code, injury). It only applies to the quiz, never to checks. Checks follow every quiz. | I `RingFlowTest` |
@@ -36,7 +36,7 @@ Tests: `U` = unit test (JVM), `I` = instrumented test on the emulator, `E` = out
 | # | Scenario | Status | How | Test |
 |---|----------|--------|-----|------|
 | 18 | Tap spamming to keep the alarm quiet | closed | Only real progress (a correct answer, a counted plausible step, a scan) earns or keeps quiet. Touches are not signals. | U `tappingWithoutProgress...` |
-| 19 | Pressing Start then going back to sleep | closed | Quiet needs progress every 30 s and ends at the time limit (90 s maths and typing, 3 min scan and steps, extended 20 s per progress). Then full, latched. | U `TaskVolumeGovernorTest` |
+| 19 | Pressing Start then going back to sleep | closed | Quiet needs progress every 30 s and ends at the time limit (90 s maths and typing, 3 min scan and Steps mission, extended 20 s per progress). Then full, latched. | U `TaskVolumeGovernorTest` |
 | 20 | Leaving the screen, screen off, shade down, another app | closed | The alarm goes to full at once and stays full until Start and fresh progress. The service also watches. | U `leavingTheScreen...` |
 | 21 | Guessing answers over and over to stay quiet | closed | Three wrong answers in a row put it back to full. | U |
 | 22 | Volume keys | closed | Keys are swallowed on the ring screen. A content observer and a 250 ms check force `STREAM_ALARM` back to maximum from any other source, and the old volume is restored afterwards. | I `assertRinging` (stream at max) |
@@ -80,7 +80,7 @@ Tests: `U` = unit test (JVM), `I` = instrumented test on the emulator, `E` = out
 | # | Scenario | Status | How | Test |
 |---|----------|--------|-----|------|
 | 47 | Notifications | mitigated | Required row in Reliability. The service and sound still run, the ring screen is started directly, but the full-screen path may not show. | Reliability row |
-| 48 | Camera | closed | Scan is skipped for steps and typing. Flagged in Reliability, never a lockout. | U `cameraPermissionMissing...` |
+| 48 | Camera | closed | Scan is skipped for typed codes. Flagged in Reliability, never a lockout. | U `cameraPermissionMissing...` |
 | 49 | Activity recognition | closed | The motion sensor is used instead (still plausibility filtered). Flagged. | U |
 | 50 | Exact alarms | mitigated | `USE_EXACT_ALARM` cannot be revoked on 13+. On Android 12 an inexact alarm is used and flagged. | I `exactAlarmsAreAllowed` |
 | 51 | Full-screen intent | mitigated | The service starts the ring screen itself and the sound plays regardless. Flagged on 14+. | I |

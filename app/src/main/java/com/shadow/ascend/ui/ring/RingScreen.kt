@@ -213,8 +213,7 @@ object ProofText {
     fun line(type: ProofType, pre: Boolean): String {
         val what = when (type) {
             ProofType.SCAN -> "Get out of bed and scan your code."
-            ProofType.STEPS -> "Get out of bed. Walk 30 steps, then type a code."
-            ProofType.TYPING -> "Type three codes. No sensor or camera is available."
+            ProofType.TYPING -> "Type three codes. No code is registered to scan."
         }
         return if (pre) "$what Skips the quiz." else what
     }

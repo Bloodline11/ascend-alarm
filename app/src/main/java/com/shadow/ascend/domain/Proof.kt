@@ -3,79 +3,54 @@ package com.shadow.ascend.domain
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
 
-/** How he proves he is really awake. Every kind needs him out of bed or at least upright and typing. */
+/** How he proves he is really awake. Never steps: he should not have to walk to prove it. */
 @Serializable
 enum class ProofType(val label: String) {
     /** Scan the registered code, which lives away from the bed. */
     SCAN("Scan code"),
 
-    /** Walk 30 real steps, then type a random code. */
-    STEPS("Steps and typing"),
-
-    /** Last resort when there is no camera and no step sensor: three random codes. Weaker, and flagged. */
-    TYPING("Typing only"),
+    /** Fallback when no code can be scanned: three fresh random 8 character codes, typed. Flagged in Reliability. */
+    TYPING("Typed codes"),
 }
 
 @Serializable
 enum class ProofMode(val label: String) {
     AUTO("Auto"),
     SCAN("Scan code"),
-    STEPS("Steps and typing"),
 }
 
-/** What this phone can do right now (permissions and sensors included). */
-data class ProofCaps(val camera: Boolean, val codeRegistered: Boolean, val steps: Boolean) {
+/** What this phone can do right now (permissions included). */
+data class ProofCaps(val camera: Boolean, val codeRegistered: Boolean) {
     val scan: Boolean get() = camera && codeRegistered
 }
 
 object ProofPolicy {
     /** Picks the proof for check number [index] (0 is the pre-alarm or the first check). Never returns an unavailable type. */
-    fun choose(mode: ProofMode, caps: ProofCaps, index: Int): ProofType {
-        val wanted = when (mode) {
-            ProofMode.SCAN -> ProofType.SCAN
-            ProofMode.STEPS -> ProofType.STEPS
-            // Rotate so it cannot become muscle memory: scan, steps, scan, steps.
-            ProofMode.AUTO -> if (caps.scan && caps.steps) (if (index % 2 == 0) ProofType.SCAN else ProofType.STEPS) else if (caps.scan) ProofType.SCAN else ProofType.STEPS
-        }
-        return resolve(wanted, caps)
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun choose(mode: ProofMode, caps: ProofCaps, index: Int): ProofType = resolve(ProofType.SCAN, caps)
 
-    /** The wanted type if it works, else the next available one, else typing. Never locks him out. */
+    /** The wanted type if it works, else typing. Never locks him out. */
     fun resolve(wanted: ProofType, caps: ProofCaps): ProofType = when {
         wanted == ProofType.SCAN && caps.scan -> ProofType.SCAN
-        wanted == ProofType.STEPS && caps.steps -> ProofType.STEPS
-        wanted == ProofType.TYPING -> ProofType.TYPING
-        caps.scan -> ProofType.SCAN
-        caps.steps -> ProofType.STEPS
         else -> ProofType.TYPING
     }
 
     /** True when what the settings ask for is not what he will get (flag it in Reliability). */
-    fun degraded(mode: ProofMode, caps: ProofCaps): Boolean = when (mode) {
-        ProofMode.AUTO -> !(caps.scan || caps.steps) || !(caps.scan && caps.steps)
-        ProofMode.SCAN -> !caps.scan
-        ProofMode.STEPS -> !caps.steps
-    }
+    fun degraded(mode: ProofMode, caps: ProofCaps): Boolean = !caps.scan
 
     fun describe(mode: ProofMode, caps: ProofCaps): String = when {
-        !caps.scan && !caps.steps -> "No camera code and no step sensor: typing only. Fix this."
-        mode == ProofMode.SCAN && !caps.scan -> "Scan is not available (${if (!caps.camera) "camera off" else "no code registered"}). Using steps and typing."
-        mode == ProofMode.STEPS && !caps.steps -> "Steps are not available. Using the code scan."
-        mode == ProofMode.AUTO && !caps.scan -> "No code to scan (${if (!caps.camera) "camera off" else "none registered"}). Using steps and typing."
-        mode == ProofMode.AUTO && !caps.steps -> "No step sensor or permission. Using the code scan only."
-        mode == ProofMode.AUTO -> "Scan and steps, alternating."
-        mode == ProofMode.SCAN -> "Scanning your registered code."
-        else -> "Walking 30 steps then typing a code."
+        caps.scan -> "Scanning your registered code."
+        else -> "No code to scan (${if (!caps.camera) "camera off" else "none registered"}). Typing random codes instead. Weaker, fix this."
     }
 }
 
 /** Human-possible minimum times, and the typed-code generator. */
 object ProofRules {
     const val STEP_TARGET = 30
-    const val MIN_SCAN_MS = 6_000L
     const val MIN_STEPS_MS = 12_000L
+    const val MIN_SCAN_MS = 6_000L
     const val MIN_TYPING_MS = 20_000L
-    const val CODE_LENGTH = 6
+    const val CODE_LENGTH = 8
     /** A typed code cannot be accepted sooner than this after it appeared. */
     const val MIN_CODE_MS = 2_000L
     const val TYPING_ONLY_CODES = 3
@@ -84,11 +59,22 @@ object ProofRules {
 
     fun minMs(type: ProofType): Long = when (type) {
         ProofType.SCAN -> MIN_SCAN_MS
-        ProofType.STEPS -> MIN_STEPS_MS
         ProofType.TYPING -> MIN_TYPING_MS
     }
 
-    fun newCode(random: Random = Random.Default): String = buildString { repeat(CODE_LENGTH) { append(ALPHABET[random.nextInt(ALPHABET.length)]) } }
+    /** A fresh code that never repeats a character next to itself and never equals [previous]. */
+    fun newCode(random: Random = Random.Default, previous: String? = null): String {
+        while (true) {
+            val code = buildString {
+                repeat(CODE_LENGTH) {
+                    var ch: Char
+                    do { ch = ALPHABET[random.nextInt(ALPHABET.length)] } while (isNotEmpty() && last() == ch)
+                    append(ch)
+                }
+            }
+            if (previous == null || !code.equals(previous, ignoreCase = true)) return code
+        }
+    }
 
     fun codeMatches(code: String, typed: String): Boolean = code.equals(typed.trim().replace(" ", ""), ignoreCase = true)
 
@@ -97,7 +83,7 @@ object ProofRules {
 }
 
 /**
- * Accepts steps only while they look like walking: a sustained cadence of roughly 1 to 3 steps a second.
+ * Accepts steps only (used by the Steps mission quiz, not by any awake proof) while they look like walking: a sustained cadence of roughly 1 to 3 steps a second.
  * Shaking the phone makes short fast bursts and pauses, and fails here. Feed it every step event.
  */
 class StepPlausibility(private val target: Int = ProofRules.STEP_TARGET) {

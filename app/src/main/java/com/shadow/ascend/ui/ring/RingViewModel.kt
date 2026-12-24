@@ -135,7 +135,6 @@ class RingViewModel(private val c: AppContainer) : ViewModel() {
         return ProofCaps(
             camera = cap.camera && ProofType.SCAN !in unavailable,
             codeRegistered = !registeredCode.isNullOrBlank(),
-            steps = (cap.stepDetector || cap.accelerometer) && ProofType.STEPS !in unavailable,
         )
     }
 

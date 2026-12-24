@@ -9,57 +9,54 @@ import org.junit.Test
 import kotlin.random.Random
 
 class ProofPolicyTest {
-    private val both = ProofCaps(camera = true, codeRegistered = true, steps = true)
+    private val both = ProofCaps(camera = true, codeRegistered = true)
 
-    @Test fun autoRotatesScanStepsScan() {
-        val types = (0..3).map { ProofPolicy.choose(ProofMode.AUTO, both, it) }
-        assertEquals(listOf(ProofType.SCAN, ProofType.STEPS, ProofType.SCAN, ProofType.STEPS), types)
+    @Test fun scanWhenACodeIsRegisteredAndTheCameraWorks() {
+        ProofMode.entries.forEach { mode -> (0..3).forEach { assertEquals(ProofType.SCAN, ProofPolicy.choose(mode, both, it)) } }
     }
 
-    @Test fun noRegisteredCodeMeansSteps() {
-        val caps = both.copy(codeRegistered = false)
-        assertEquals(ProofType.STEPS, ProofPolicy.choose(ProofMode.AUTO, caps, 0))
-        assertEquals(ProofType.STEPS, ProofPolicy.choose(ProofMode.SCAN, caps, 0))
+    @Test fun noRegisteredCodeOrNoCameraMeansTypedCodes() {
+        assertEquals(ProofType.TYPING, ProofPolicy.choose(ProofMode.AUTO, both.copy(codeRegistered = false), 0))
+        assertEquals(ProofType.TYPING, ProofPolicy.choose(ProofMode.SCAN, both.copy(camera = false), 0))
     }
 
-    @Test fun cameraPermissionMissingFallsBackToSteps() {
-        assertEquals(ProofType.STEPS, ProofPolicy.choose(ProofMode.AUTO, both.copy(camera = false), 0))
-    }
-
-    @Test fun stepSensorMissingFallsBackToScan() {
-        val caps = both.copy(steps = false)
-        assertEquals(ProofType.SCAN, ProofPolicy.choose(ProofMode.STEPS, caps, 1))
-        assertEquals(ProofType.SCAN, ProofPolicy.choose(ProofMode.AUTO, caps, 1))
-    }
-
-    @Test fun nothingAvailableFallsBackToTypingNeverALockout() {
-        val none = ProofCaps(camera = false, codeRegistered = false, steps = false)
-        ProofMode.entries.forEach { mode -> (0..3).forEach { assertEquals(ProofType.TYPING, ProofPolicy.choose(mode, none, it)) } }
-    }
-
-    @Test fun modesForceTheirTypeWhenAvailable() {
-        assertEquals(ProofType.SCAN, ProofPolicy.choose(ProofMode.SCAN, both, 1))
-        assertEquals(ProofType.STEPS, ProofPolicy.choose(ProofMode.STEPS, both, 0))
+    @Test fun noProofEverResolvesToSteps() {
+        val caps = listOf(true, false).flatMap { cam -> listOf(true, false).map { code -> ProofCaps(cam, code) } }
+        ProofMode.entries.forEach { mode ->
+            caps.forEach { c -> (0..5).forEach { assertNotEquals("STEPS", ProofPolicy.choose(mode, c, it).name) } }
+        }
+        ProofType.entries.forEach { t -> caps.forEach { c -> assertNotEquals("STEPS", ProofPolicy.resolve(t, c).name) } }
+        assertEquals(listOf("SCAN", "TYPING"), ProofType.entries.map { it.name })
+        assertEquals(listOf("AUTO", "SCAN"), ProofMode.entries.map { it.name })
     }
 
     @Test fun degradedIsFlaggedForTheReliabilityChecklist() {
         assertFalse(ProofPolicy.degraded(ProofMode.AUTO, both))
         assertTrue(ProofPolicy.degraded(ProofMode.AUTO, both.copy(camera = false)))
         assertTrue(ProofPolicy.degraded(ProofMode.SCAN, both.copy(codeRegistered = false)))
-        assertTrue(ProofPolicy.degraded(ProofMode.STEPS, both.copy(steps = false)))
-        assertTrue(ProofPolicy.describe(ProofMode.AUTO, ProofCaps(false, false, false)).contains("typing only"))
+        assertTrue(ProofPolicy.describe(ProofMode.AUTO, ProofCaps(false, false)).contains("Typing random codes"))
     }
 
-    @Test fun minimumTimesAreHumanAndTypedCodesAreRandomSixCharacters() {
+    @Test fun minimumTimesAreHumanAndTypedCodesAreRandomEightCharacters() {
         assertTrue(ProofRules.minMs(ProofType.SCAN) >= 6_000L)
-        assertTrue(ProofRules.minMs(ProofType.STEPS) >= 12_000L)
-        assertTrue(ProofRules.minMs(ProofType.TYPING) > ProofRules.minMs(ProofType.STEPS))
+        assertTrue(ProofRules.minMs(ProofType.TYPING) > ProofRules.minMs(ProofType.SCAN))
         val a = ProofRules.newCode(Random(1))
         val b = ProofRules.newCode(Random(2))
-        assertEquals(6, a.length)
+        assertEquals(8, a.length)
         assertNotEquals(a, b)
         assertTrue(ProofRules.codeMatches(a, a.lowercase()))
         assertFalse(ProofRules.codeMatches(a, b))
+    }
+
+    @Test fun aNewCodeNeverCopiesThePreviousOneOrRepeatsACharacter() {
+        var prev = ProofRules.newCode(Random(7))
+        repeat(200) {
+            val next = ProofRules.newCode(Random(it), previous = prev)
+            assertNotEquals(prev, next)
+            assertEquals(8, next.length)
+            assertTrue(next.zipWithNext().none { (x, y) -> x == y })
+            prev = next
+        }
     }
 }
 

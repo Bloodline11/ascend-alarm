@@ -1,35 +1,21 @@
 package com.shadow.ascend.ui.missions
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
-import android.os.Build
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.shadow.ascend.domain.ProofRules
 import com.shadow.ascend.domain.ProofType
-import com.shadow.ascend.domain.StepPlausibility
-import com.shadow.ascend.domain.mission.AccelStepDetector
 import com.shadow.ascend.ui.theme.AscendColors
 import com.shadow.ascend.ui.theme.AscendType
 import com.shadow.ascend.ui.theme.LocalHaptics
@@ -49,93 +35,11 @@ fun ProofView(
 ) {
     when (type) {
         ProofType.SCAN -> QrMissionView(registeredCode, codeLabel, onComplete, onUnavailable, onInteraction)
-        ProofType.STEPS -> StepsProofView(onUnavailable, onInteraction, onComplete)
         ProofType.TYPING -> CodeEntryView(rounds = ProofRules.TYPING_ONLY_CODES, onInteraction = onInteraction, onComplete = onComplete)
     }
 }
 
-/** 30 real steps (plausibility filtered against shaking), then one random code to type. */
-@Composable
-fun StepsProofView(onUnavailable: (String) -> Unit, onInteraction: () -> Unit, onComplete: () -> Unit) {
-    val context = LocalContext.current
-    val haptics = LocalHaptics.current
-    val signals = LocalTaskSignals.current
-    val plausibility = remember { StepPlausibility() }
-    var count by remember { mutableIntStateOf(0) }
-    var walked by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf<String?>(null) }
-    var lastCountAt by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val latestUnavailable by rememberUpdatedState(onUnavailable)
-    val latestInteraction by rememberUpdatedState(onInteraction)
-
-    DisposableEffect(Unit) {
-        val sm = context.getSystemService(SensorManager::class.java)
-        val permissionOk = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
-        val stepSensor = if (permissionOk) sm?.getDefaultSensor(Sensor.TYPE_STEP_DETECTOR) else null
-        val accel = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        val accelDetector = AccelStepDetector()
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(event: SensorEvent) {
-                if (walked) return
-                val t = System.currentTimeMillis()
-                val stepEvent = when (event.sensor.type) {
-                    Sensor.TYPE_STEP_DETECTOR -> true
-                    else -> accelDetector.onSample(event.values[0], event.values[1], event.values[2], t)
-                }
-                if (!stepEvent) return
-                val before = plausibility.rejected
-                if (plausibility.onStep(t)) {
-                    count = plausibility.count
-                    lastCountAt = t
-                    notice = null
-                    haptics.tick()
-                    signals.progress()
-                    latestInteraction()
-                    if (plausibility.complete) {
-                        if (plausibility.accepted()) {
-                            walked = true
-                        } else {
-                            plausibility.reset()
-                            count = 0
-                            notice = "That did not look like walking. Walk again."
-                            signals.wrong()
-                        }
-                    }
-                } else if (plausibility.rejected > before) {
-                    count = plausibility.count
-                    notice = "Too fast. Walk, do not shake."
-                    signals.wrong()
-                }
-            }
-
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
-        }
-        val registered = when {
-            sm == null -> false
-            stepSensor != null -> sm.registerListener(listener, stepSensor, SensorManager.SENSOR_DELAY_FASTEST)
-            accel != null -> sm.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
-            else -> false
-        }
-        if (!registered) latestUnavailable("No step sensor")
-        onDispose { sm?.unregisterListener(listener) }
-    }
-
-    if (!walked) {
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) {
-                MotionLayout(count = count, target = ProofRules.STEP_TARGET, steps = true, idleWarning = false, magnitude = null, threshold = 2.2f)
-            }
-            notice?.let {
-                Text(it, style = AscendType.label, color = AscendColors.warn, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp))
-            }
-        }
-    } else {
-        CodeEntryView(rounds = 1, onInteraction = onInteraction, onComplete = onComplete, heading = "Now type the code")
-    }
-}
-
-/** [rounds] random 6 character codes, each shown fresh. A wrong code is replaced by a new one. Nothing is accepted too fast. */
+/** [rounds] random 8 character codes, each shown fresh. A wrong code is replaced by a new one. Nothing is accepted too fast. */
 @Composable
 fun CodeEntryView(rounds: Int, onInteraction: () -> Unit, onComplete: () -> Unit, heading: String? = null) {
     val signals = LocalTaskSignals.current
@@ -148,7 +52,7 @@ fun CodeEntryView(rounds: Int, onInteraction: () -> Unit, onComplete: () -> Unit
     var done by remember { mutableStateOf(false) }
 
     fun next() {
-        code = ProofRules.newCode()
+        code = ProofRules.newCode(previous = code)
         shownAt = System.currentTimeMillis()
         input = ""
     }

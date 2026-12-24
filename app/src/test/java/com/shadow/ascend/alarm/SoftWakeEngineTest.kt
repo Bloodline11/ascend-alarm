@@ -65,7 +65,7 @@ class SoftWakeEngineTest {
     private fun softWakeProved() {
         c.wakeFlow.onAlarmFired(AlarmKind.PRE, day, 0)
         shownAgo(30_000L)
-        assertTrue(c.wakeFlow.passPreAlarm(ProofType.STEPS))
+        assertTrue(c.wakeFlow.passPreAlarm(ProofType.TYPING))
     }
 
     private fun ring(phase: RingPhase, startedAgoMs: Long, heartbeatAgoMs: Long, epochDay: Long = LocalDate.now().toEpochDay()): RingSession {
@@ -110,12 +110,12 @@ class SoftWakeEngineTest {
         onboard()
         c.wakeFlow.onAlarmFired(AlarmKind.PRE, day, 0)
         shownAgo(3_000L)
-        assertFalse(c.wakeFlow.passPreAlarm(ProofType.STEPS))
+        assertFalse(c.wakeFlow.passPreAlarm(ProofType.TYPING))
         assertEquals(RingPhase.PRE_RINGING, c.state.session.value!!.phase)
-        shownAgo(11_000L)
-        assertFalse("steps need 12 s", c.wakeFlow.passPreAlarm(ProofType.STEPS))
-        shownAgo(13_000L)
-        assertTrue(c.wakeFlow.passPreAlarm(ProofType.STEPS))
+        shownAgo(19_000L)
+        assertFalse("typed codes need 20 s", c.wakeFlow.passPreAlarm(ProofType.TYPING))
+        shownAgo(21_000L)
+        assertTrue(c.wakeFlow.passPreAlarm(ProofType.TYPING))
     }
 
     @Test fun anUnansweredSoftWakeEndsWithoutARecordAndMainRingsNormally() {
@@ -343,7 +343,7 @@ class SoftWakeEngineTest {
         onboard()
         activeCheck()
         shownAgo(30_000L)
-        assertTrue(c.wakeFlow.passWakeCheck(ProofType.STEPS))
+        assertTrue(c.wakeFlow.passWakeCheck(ProofType.TYPING))
         assertFalse(c.scheduler.isArmed(AlarmKind.CHECK_EXPIRY))
     }
 }

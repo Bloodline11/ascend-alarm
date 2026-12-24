@@ -53,7 +53,6 @@ import com.shadow.ascend.alarm.Tones
 import com.shadow.ascend.domain.AlarmConfig
 import com.shadow.ascend.domain.AppSettings
 import com.shadow.ascend.domain.RisePlanner
-import com.shadow.ascend.domain.ProofMode
 import com.shadow.ascend.domain.SolveVolume
 import com.shadow.ascend.domain.VibrationPattern
 import com.shadow.ascend.domain.WakeCheckRules
@@ -347,8 +346,7 @@ fun AlarmDetailScreen(
                             Column(Modifier.padding(horizontal = AscendSpace.cardH, vertical = AscendSpace.m)) {
                                 Text("Proof you are up", style = AscendType.body, color = AscendColors.textPrimary)
                                 Spacer(Modifier.height(AscendSpace.s))
-                                val modes = ProofMode.entries
-                                SegmentedControl(modes.map { it.label }, modes.indexOf(a.proofMode), { i -> up { it.copy(proofMode = modes[i]) } })
+                                Text("Scan your registered code. Typed codes only if no code can be scanned.", style = AscendType.label, color = AscendColors.textSecondary)
                             }
                         }
                     }

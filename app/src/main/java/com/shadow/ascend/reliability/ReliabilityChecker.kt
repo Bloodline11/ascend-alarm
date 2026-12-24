@@ -92,15 +92,14 @@ class ReliabilityChecker(
         return ProofCaps(
             camera = cap.camera,
             codeRegistered = !settings.current.registeredCode.isNullOrBlank(),
-            steps = cap.stepDetector || cap.accelerometer,
         )
     }
 
     fun check(): List<CheckRow> {
         val s = settings.current
         val proofMode = s.alarm.proofMode
-        val usesQr = s.missions.any { it.type == MissionType.QR } || (s.alarm.safeWakeChecks > 0 || s.alarm.preAlarmEnabled) && proofMode != ProofMode.STEPS
-        val usesSteps = s.missions.any { it.type == MissionType.STEPS } || (s.alarm.safeWakeChecks > 0 || s.alarm.preAlarmEnabled) && proofMode != ProofMode.SCAN
+        val usesQr = s.missions.any { it.type == MissionType.QR } || (s.alarm.safeWakeChecks > 0 || s.alarm.preAlarmEnabled)
+        val usesSteps = s.missions.any { it.type == MissionType.STEPS }
         val rows = mutableListOf<CheckRow>()
 
         val notificationsOn = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
@@ -188,7 +187,7 @@ class ReliabilityChecker(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             rows += CheckRow(
                 CheckId.ACTIVITY_RECOGNITION, "Physical activity",
-                if (usesSteps) "Lets the step proof use the step sensor. Without it a weaker motion sensor is used." else "Only used by the steps proof.",
+                if (usesSteps) "Lets the Steps mission use the step sensor. Without it a weaker motion sensor is used." else "Only used by the Steps mission.",
                 granted(Manifest.permission.ACTIVITY_RECOGNITION), usesSteps, Fix.Permission(Manifest.permission.ACTIVITY_RECOGNITION),
             )
         }
@@ -211,10 +210,10 @@ class ReliabilityChecker(
         rows += CheckRow(
             CheckId.AWAKE_PROOF, "Awake proof",
             ProofPolicy.describe(proofMode, caps) +
-                if (!caps.codeRegistered && proofMode != ProofMode.STEPS) " Use any barcode or QR you can scan reliably in the kitchen or bathroom (the kettle, a tin), away from the bed." else "",
-            !ProofPolicy.degraded(proofMode, caps) && (caps.scan || caps.steps), true,
+                if (!caps.codeRegistered) " Use any barcode or QR you can scan reliably in the kitchen or bathroom (the kettle, a tin), away from the bed." else "",
+            !ProofPolicy.degraded(proofMode, caps) && caps.scan, true,
             when {
-                !caps.codeRegistered && proofMode != ProofMode.STEPS -> Fix.RegisterCode
+                !caps.codeRegistered -> Fix.RegisterCode
                 !caps.camera -> Fix.Permission(Manifest.permission.CAMERA)
                 else -> Fix.OpenSettings(listOf(appDetails()))
             },

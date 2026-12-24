@@ -31,9 +31,9 @@ ui/            Compose screens + ViewModels (plain; restyle freely, keep the VM 
     quiz and plans the checks (`CheckSchedule`): first +5 min, then every 5 to 10 min, the last exactly at the MAIN time. The MAIN
     alarm stays armed (`mainFired = false` keeps the day unhandled) until the final check passes. If MAIN fires meanwhile, that
     moment is the final check. Unanswered, the soft tone ends with no record and MAIN rings with the quiz as always.
-  - **Awake proof** (`domain/Proof.kt`): scan the registered code, or 30 plausible steps (`StepPlausibility`: 1 to 3 steps a second,
-    shaking rejected) then a random 6 character code; typing only if neither is possible. Rotates scan, steps, scan. Missing camera or
-    permission falls back to the next type and is flagged in Reliability. Engine minimum times per type, no time bypass for checks.
+  - **Awake proof** (`domain/Proof.kt`): scan the registered code, else three fresh random 8 character codes (no step proof: he should not
+    have to walk to prove it; each code differs from the last, a code typed under 2 s is refused). Missing camera or code
+    falls back to typed codes and is flagged in Reliability. Engine minimum times per type, no time bypass for checks.
   - A missed check (window over, killed, restart) goes back to `RINGING` (full alarm + quiz) and the morning is a fail; after the quiz
     the sequence restarts. Finishing writes a `WakeRecord` (wake time = first proof) and applies `PacingEngine`.
   - `reconcile()` repairs kills, lost alarms, restarts and missed alarms. An unfinished morning is rung again for up to 4 h

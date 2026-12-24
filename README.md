@@ -1,7 +1,7 @@
 # Ascend
 
 Personal Android alarm app: a RISER-style Rise Plan that moves the alarm earlier only after clean wakes, with
-missions, a soft wake with awake proof (scan a code or walk and type), Wake-Up Checks and a reliability-first alarm engine. One user, no backend, no network permission.
+missions, a soft wake with awake proof (scan a code, or typed codes if none can be scanned), Wake-Up Checks and a reliability-first alarm engine. One user, no backend, no network permission.
 
 ## Install
 
