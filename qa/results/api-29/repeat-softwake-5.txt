@@ -15,7 +15,7 @@ INSTRUMENTATION_STATUS: test=proofOnTheSoftWakeSkipsTheQuizAndAMissedCheckBrings
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 38.473
+Time: 38.895
 
 OK (1 test)
 

@@ -271,7 +271,7 @@ INSTRUMENTATION_STATUS: test=anUnansweredSoftWakeLeavesTheMainAlarmAndQuizUntouc
 INSTRUMENTATION_STATUS_CODE: 0
 INSTRUMENTATION_RESULT: stream=
 
-Time: 111.121
+Time: 114.023
 
 OK (19 tests)
 

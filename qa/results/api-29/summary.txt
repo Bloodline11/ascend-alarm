@@ -15,21 +15,21 @@ OK (1 test)
 [29] PASS  soft wake missed-check escalation, repeat 5 of 5
 [29] PASS  soft wake missed-check escalation 5/5 in a row
 OK (1 test)
-[29] INFO  e2e alarm saved for 18:29:00 UTC (not armed); app force-stopped by am instrument
+[29] INFO  e2e alarm saved for 22:38:00 UTC (not armed); app force-stopped by am instrument
 Now forced in to deep idle mode
 [29] PASS  deep Doze, screen off
 Broadcast completed: result=0
 [29] PASS  boot-style cold start armed an alarm clock
 [29] PASS  still in deep Doze after arming
 [29] PASS  process not running before the alarm (cold start at ring time)
-[29] INFO  waiting up to 285s for the real alarm
+[29] INFO  waiting up to 242s for the real alarm
 [29] PASS  real alarm: ring service foreground (Doze, locked, cold process)
-[29] INFO  service seen 1s after the scheduled time
+[29] INFO  service seen 0s after the scheduled time
 [29] PASS  real alarm: alarm-stream audio playing
 [29] PASS  real alarm: ring screen has focus over the lock screen
 [29] PASS  real alarm: screen turned on
-[29] INFO  killing pid 9050 with SIGKILL
-kill: unknown pid '9050'
+[29] INFO  killing pid 8925 with SIGKILL
+kill: unknown pid '8925'
 [29] INFO  run-as kill refused on this API; killing as root
 [29] PASS  process actually died
 [29] PASS  after kill -9: ring service back in the foreground

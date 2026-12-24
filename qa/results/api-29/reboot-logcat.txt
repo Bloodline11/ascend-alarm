@@ -1,12 +1,12 @@
-12-22 18:30:12.256  1896  1964 W PackageParser: Unknown element under <manifest>: queries at /data/app/com.shadow.ascend.test-iSxcX8Un-ojtgWQaxFfoOQ==/base.apk Binary XML file line #19
-12-22 18:30:12.256  1896  1964 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-iSxcX8Un-ojtgWQaxFfoOQ==/base.apk Binary XML file line #36
-12-22 18:30:12.256  1896  1964 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-iSxcX8Un-ojtgWQaxFfoOQ==/base.apk Binary XML file line #44
-12-22 18:30:12.256  1896  1964 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-iSxcX8Un-ojtgWQaxFfoOQ==/base.apk Binary XML file line #52
-12-22 18:30:16.357  1896  1923 I ActivityManager: Start proc 2592:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.SystemEventReceiver}
-12-22 18:30:16.488  2592  2592 W ContextImpl: Failed to ensure /data/user/0/com.shadow.ascend/cache: mkdir failed: ENOENT (No such file or directory)
-12-22 18:30:16.818  2592  2592 W m.shadow.ascen: Verification of void com.shadow.ascend.alarm.AlarmScheduler.armAlarmClock(com.shadow.ascend.data.AlarmKind, long, long) took 159.578ms
-12-22 18:30:17.173  1896  1912 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/2592 clientId=android.media.AudioManager@2168c4ccom.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda1@1211495 callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
-12-22 18:30:17.190  1896  2144 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-22 18:30:17.273  1896  2182 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
-12-22 18:30:17.300  2592  2592 W RenderThread: type=1400 audit(0.0:10): avc: denied { write } for name="property_service" dev="tmpfs" ino=7237 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
-12-22 18:30:18.315  1896  1921 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s113ms
+12-24 22:39:07.650  1905  1980 W PackageParser: Unknown element under <manifest>: queries at /data/app/com.shadow.ascend.test-naG1IOavrSIaQeeSwChZaA==/base.apk Binary XML file line #19
+12-24 22:39:07.650  1905  1980 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-naG1IOavrSIaQeeSwChZaA==/base.apk Binary XML file line #36
+12-24 22:39:07.650  1905  1980 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-naG1IOavrSIaQeeSwChZaA==/base.apk Binary XML file line #44
+12-24 22:39:07.650  1905  1980 W PackageParser: No actions in intent filter at /data/app/com.shadow.ascend.test-naG1IOavrSIaQeeSwChZaA==/base.apk Binary XML file line #52
+12-24 22:39:10.821  1905  1938 I ActivityManager: Start proc 2595:com.shadow.ascend/u0a146 for broadcast {com.shadow.ascend/com.shadow.ascend.alarm.SystemEventReceiver}
+12-24 22:39:10.886  2595  2595 W ContextImpl: Failed to ensure /data/user/0/com.shadow.ascend/cache: mkdir failed: ENOENT (No such file or directory)
+12-24 22:39:11.357  1905  2306 I MediaFocusControl: requestAudioFocus() from uid/pid 10146/2595 clientId=android.media.AudioManager@2c45ce4com.shadow.ascend.alarm.AlarmPlayer$$ExternalSyntheticLambda1@e41354d callingPack=com.shadow.ascend req=2 flags=0x0 sdk=36
+12-24 22:39:11.412  1905  2262 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-24 22:39:11.413  1905  2262 W ActivityTaskManager: Background activity start for com.shadow.ascend allowed because SYSTEM_ALERT_WINDOW permission is granted.
+12-24 22:39:11.456  1905  2264 I ActivityTaskManager: START u0 {flg=0x10060000 cmp=com.shadow.ascend/.ui.ring.RingActivity} from uid 10146
+12-24 22:39:11.550  2595  2595 W RenderThread: type=1400 audit(0.0:9): avc: denied { write } for name="property_service" dev="tmpfs" ino=7424 scontext=u:r:untrusted_app:s0:c146,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.shadow.ascend
+12-24 22:39:12.694  1905  1936 I ActivityTaskManager: Displayed com.shadow.ascend/.ui.ring.RingActivity: +1s236ms
